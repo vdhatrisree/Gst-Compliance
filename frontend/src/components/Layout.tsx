@@ -19,14 +19,37 @@ export function Layout() {
 
   useEffect(() => {
     if (!profile) return;
-    supabase
-      .from('notifications')
-      .select('notification_id', { count: 'exact', head: true })
-      .eq('recipient_user_id', profile.user_id)
-      .is('read_at', null)
-      .then(({ count }) => {
-        setUnreadCount(count ?? 0);
-      });
+
+    const refreshUnread = () => {
+      supabase
+        .from('notifications')
+        .select('notification_id', { count: 'exact', head: true })
+        .eq('recipient_user_id', profile.user_id)
+        .is('read_at', null)
+        .then(({ count }) => {
+          setUnreadCount(count ?? 0);
+        });
+    };
+
+    refreshUnread();
+
+    const channel = supabase
+      .channel(`notif-badge-${profile.user_id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'notifications',
+          filter: `recipient_user_id=eq.${profile.user_id}`,
+        },
+        refreshUnread
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [profile]);
 
   return (

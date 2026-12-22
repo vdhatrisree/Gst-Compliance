@@ -15,9 +15,9 @@ async function computeSha256Hex(file: File): Promise<string> {
 }
 
 function makeDocumentId(): string {
-  const ts = Date.now().toString(36).toUpperCase();
+  const ts = Date.now().toString(36).slice(-6).toUpperCase();
   const rnd = Math.random().toString(36).substring(2, 5).toUpperCase();
-  return `DOC${ts}${rnd}`;
+  return `D${ts}${rnd}`;
 }
 
 export function UploadDocumentPage() {

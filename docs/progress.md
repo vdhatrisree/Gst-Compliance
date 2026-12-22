@@ -97,9 +97,22 @@ Phase 2 completion:
 - `frontend/src/pages/DocumentsPage.tsx`: downloads via short-lived (60s) signed URLs after verifying `app_can_download_document()`
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 5 - Processing engine and scheduling (implemented, ready for SQL verification)
+## Phase 5 - Processing engine and scheduling (done)
 - **Single source of truth for `expiry_date`**: `licenses.expiry_date` is authoritative for licenses (`trg_sync_license_expiry` syncs changes to `documents.expiry_date` and open `renewals.expiry_date`), `documents.expiry_date` for non-license renewable documents, and `gst_compliance.due_date` for GST returns
 - `database/functions/01_compliance_status_and_engine.sql`: adds `app_compute_compliance_status()` (`valid`, `expiring soon`, `expired`, `overdue`), `app_compute_escalation_level()` (levels `0`–`3`), `v_compliance_status` (`security_invoker = true`), and `run_compliance_check()` (`service_role` only) to auto-create due `renewals`, update overdue escalations, and queue deduplicated `notifications` using each renewal's 60/30/7-day reminder settings
 - `database/cron/01_daily_compliance_check.sql`: schedules `daily-compliance-check` via `pg_cron` (`0 2 * * *` UTC)
 - `backend/functions/compliance-check/index.ts`: Edge Function invoking `run_compliance_check()` with service role authorization
-- `database/tests/05_phase5_compliance_engine_test.sql`: 11 rolled-back checks for status, escalation, view, and engine execution
+- `database/tests/05_phase5_compliance_engine_test.sql`: all 11 checks passing (status, escalation, view, and engine execution)
+
+## Phase 6 - Notifications (done)
+- `database/functions/02_notifications_delivery_and_realtime.sql`: adds `public.notifications` to `supabase_realtime`, adds delivery/retry columns (`retry_count`, `max_retries`, `next_retry_at`, `last_error`, `provider_message_id`) + partial index, and adds `app_mark_all_notifications_read()`
+- `backend/functions/send-notifications/index.ts`: Edge Function processing `Pending` and retry-ready `Failed` notifications (In-app delivered immediately, Email via Resend with exponential backoff retries, SMS placeholder)
+- `frontend/src/components/Layout.tsx` & `frontend/src/pages/NotificationsPage.tsx`: Supabase Realtime subscriptions for live unread badge and notification list, All/Unread filters, delivery/retry status, and "Mark all mine read"
+- `database/tests/06_phase6_notifications_test.sql`: all 4 checks passing (Realtime publication, retry columns, and `app_mark_all_notifications_read()`)
+
+## Phase 7 - Audit trail (done)
+- `database/functions/03_audit_chain_and_approval.sql`: adds SHA-256 hash-chain builder `app_append_audit_log()` (per-org advisory lock + `prev_hash`/`hash`), controlled `app_log_document_access()` for `READ`/`DOWNLOAD`, tamper verifier `app_verify_audit_chain()`, and approval workflow `app_requires_approval()` / `app_decide_workflow()` (with separation of duties)
+- `database/triggers/02_audit_and_workflow_triggers.sql`: enforces `approval_required` on `documents` inserts, logs `documents` `INSERT`/`UPDATE` + creates initial `workflow_events`, and logs `licenses`/`gst_compliance`/`renewals` `INSERT`/`UPDATE`/`DELETE` to `audit_logs`
+- `frontend/src/pages/DocumentsPage.tsx`: download action now calls `app_log_document_access(..., 'DOWNLOAD')` so downloads are audited in `audit_logs`
+- `database/tests/07_phase7_audit_and_approval_test.sql`: all 7 checks passing (audit triggers, download logging, hash-chain validity, tamper detection, and approval workflow)
+- Verified `npm run build` (`tsc && vite build`) passes cleanly

@@ -108,5 +108,10 @@ export interface NotificationRow {
   channel: string;
   status: string;
   escalation_level: number;
+  retry_count?: number;
+  max_retries?: number;
+  next_retry_at?: string | null;
+  last_error?: string | null;
+  provider_message_id?: string | null;
 }
 

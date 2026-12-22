@@ -30,10 +30,10 @@ export function DocumentsPage() {
     setError(null);
     setDownloadingId(doc.document_id);
 
-    // 1. Explicitly check DOWNLOAD permission via app_is_allowed('DOWNLOAD', ...)
+    // 1. Check DOWNLOAD permission and record audit log entry
     const { data: allowed, error: rpcErr } = await supabase.rpc(
-      'app_can_download_document',
-      { p_document_id: doc.document_id }
+      'app_log_document_access',
+      { p_document_id: doc.document_id, p_action: 'DOWNLOAD' }
     );
 
     if (rpcErr) {
