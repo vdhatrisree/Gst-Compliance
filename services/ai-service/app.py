@@ -16,8 +16,10 @@ from dataclasses import dataclass
 from typing import Any
 
 import httpx
-from fastapi import Depends, FastAPI, Header, HTTPException
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from pydantic import BaseModel
+
+from gst_extractor import extract_gst_fields
 
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 DEFAULT_CHAT_MODEL = os.environ.get("AI_CHAT_MODEL", "qwen3:4b-instruct")
@@ -193,4 +195,17 @@ def session_analyze(
         "answer": data.get("response", ""),
         "persisted": False,
     }
+
+
+@app.post("/extract-gst")
+async def extract_gst_endpoint(
+    file: UploadFile = File(...),
+    caller: CallerContext = Depends(_verify_jwt_and_load_user),
+):
+    pdf_bytes = await file.read()
+    if len(pdf_bytes) > 20 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="PDF exceeds 20 MB limit")
+    result = extract_gst_fields(pdf_bytes, use_ollama=True)
+    result["caller_org"] = caller.organization_id
+    return result
 

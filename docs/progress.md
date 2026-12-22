@@ -173,13 +173,21 @@ Phase 2 completion:
 - Test data isolated (`DEMO`/`TEST` rows kept in dev/test until production cutover via `database/seed/04_cleanup_test_data.sql`)
 - Full local test suite verified (`pytest` 7/7, `verify_policies.py --strict` 4/4 PROVED, `npm run build` passed) and release tagged `v1.0.0-rc1` on `feat/phases-10-15`
 
-## Phase 16 - Local AI foundation and index policy (implemented, ready for SQL verification)
+## Phase 16 - Local AI foundation and index policy (done)
 - `database/migrations/08_phase16_ai_chunks_pgvector.sql`: enables `pgvector` (`extensions.vector(768)`), creates `public.ai_chunks` (`CHECK (classification in ('Public', 'Internal'))`), and enables RLS reusing `app_decide()` (`SELECT`, `INSERT`, `DELETE`)
-- `database/tests/12_phase16_ai_chunks_test.sql`: rolled-back SQL test for `ai_chunks` tenant isolation and `Confidential` rejection
+- `database/tests/12_phase16_ai_chunks_test.sql`: all 3 checks passing (`ai_chunks` tenant isolation and `Confidential` rejection)
 - `services/ai-service/app.py`: local FastAPI service verifying Supabase JWT, loading user `organization_id`/`role`/`department` from `public.users`, enforcing the persistent index policy, and providing in-memory-only `/session/analyze`
 - `services/ai-service/test_ai_service.py`: 2/2 pytest tests passing (invalid/missing JWT rejected with 401, valid JWT + index policy enforced)
 - Pulled `nomic-embed-text` via Ollama and benchmarked CPU speeds (`services/ai-service/benchmark_ollama.py` -> `docs/ai_model_selection.md`): default `qwen3:4b-instruct` (`9.32 tok/s`), fallback `qwen2.5:3b` (`13.29 tok/s`), embeddings `nomic-embed-text` (`768`-dim)
 - `docs/ai_index_policy.md`: documents the persistent index exclusion of `Confidential`/CP-ABE documents and the AI threat model (prompt injection, retrieved-context leakage, log/cache leakage, DoS)
+
+## Phase 17 - Document ingestion and GST field extraction (implemented, ready for SQL verification)
+- `database/migrations/09_phase17_extraction_results.sql`: creates `extraction_results` (with RLS) and `app_confirm_extraction()` RPC requiring `UPLOAD` permission before writing confirmed values to `gst_compliance`
+- `database/tests/13_phase17_extraction_results_test.sql`: rolled-back SQL test verifying `Auditor` is blocked and `Accountant` can confirm extractions into `gst_compliance`
+- `services/ai-service/gst_extractor.py`: PyMuPDF + Tesseract OCR text extraction, Ollama JSON extraction + regex fallback, and strict code-level validation (GSTIN length/format/mod-36 checksum, `CGST + SGST + IGST == total_tax`, filing date, plausible tax period)
+- `services/ai-service/eval_gst_extraction.py` & `docs/phase17_extraction_accuracy.md`: generated 105 synthetic GST PDFs (clean, messy, rotated) on `D:\Downloads\gst_eval_pdfs` and measured **100.0%** field-level accuracy (`105/105` zero validation flags)
+- `frontend/src/pages/ExtractionsPage.tsx`: human-in-the-loop review screen (`/extractions`) to inspect, edit, confirm, or reject extracted fields
+- Verified `pytest -v` (4/4 passed) and `npm run build` (`tsc && vite build`) passed
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 - `scripts/backup_to_d.ps1`: PowerShell backup script archiving `database/` and `docs/` (plus `pg_dump` when configured) to `D:\Backups\gst-compliance` with 30-day retention
 - `.github/workflows/ci.yml`: GitHub Actions CI running `frontend-build`, `research-checks`, and `sql-tests` (when `SUPABASE_DB_URL` secret is set)

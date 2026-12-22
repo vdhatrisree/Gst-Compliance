@@ -18,3 +18,4 @@ Measured locally on CPU via [benchmark_ollama.py](file:///d:/Projects/gst-compli
 - **Default chat model**: `qwen3:4b-instruct`
 - **Fallback chat model**: `qwen2.5:3b`
 - **Embedding model**: `nomic-embed-text` (`768` dimensions)
+

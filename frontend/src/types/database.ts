@@ -133,3 +133,27 @@ export interface AccessDecision {
     evaluated_at?: string;
   };
 }
+
+export interface ExtractionResultRow {
+  extraction_id: string;
+  document_id: string;
+  organization_id: string;
+  extracted_json: {
+    gstin: string;
+    return_type: string;
+    tax_period: string;
+    taxable_value: number;
+    cgst: number;
+    sgst: number;
+    igst: number;
+    total_tax: number;
+    filing_date: string;
+  };
+  confidence: number;
+  validation_flags: string[];
+  status: 'pending_review' | 'confirmed' | 'rejected';
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  gst_record_id: string | null;
+  created_at: string;
+}

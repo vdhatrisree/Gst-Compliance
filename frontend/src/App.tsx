@@ -8,6 +8,7 @@ import { DocumentsPage } from './pages/DocumentsPage';
 import { UploadDocumentPage } from './pages/UploadDocumentPage';
 import { LicensesPage } from './pages/LicensesPage';
 import { GstRecordsPage } from './pages/GstRecordsPage';
+import { ExtractionsPage } from './pages/ExtractionsPage';
 import { RenewalsPage } from './pages/RenewalsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { MfaSettingsPage } from './pages/MfaSettingsPage';
@@ -25,6 +26,7 @@ export default function App() {
               <Route path="/upload" element={<UploadDocumentPage />} />
               <Route path="/licenses" element={<LicensesPage />} />
               <Route path="/gst-records" element={<GstRecordsPage />} />
+              <Route path="/extractions" element={<ExtractionsPage />} />
               <Route path="/renewals" element={<RenewalsPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/mfa" element={<MfaSettingsPage />} />
