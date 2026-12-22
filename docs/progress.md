@@ -195,6 +195,13 @@ Phase 2 completion:
 - `services/ai-service/rag.py`, `app.py`, `test_rag.py`: page-aware chunking, Ollama embeddings, `/rag/index` (enforcing Index Policy), `/rag/query` (citations + no-guess fallback + audit logging), and `/session/analyze` (in-memory Confidential mode)
 - `frontend/src/pages/AiAssistantPage.tsx` & `vite.config.ts`: `/assistant` page with RAG & Confidential On-Demand modes + `/ai-api` proxy
 - Verified `pytest -v` (5/5 passed) and `npm run build` (`tsc && vite build`) passed
+
+## Phase 19 - Compliance assistant features and guardrails (implemented, ready for SQL verification)
+- `database/functions/07_phase19_assistant_tools.sql`: 4 parameterized `SECURITY INVOKER` tools (`app_tool_upcoming_expiries`, `app_tool_overdue_filings` with statutory late-fee estimate, `app_tool_tax_totals`, `app_tool_renewal_status`) running under caller RLS
+- `database/tests/15_phase19_assistant_tools_test.sql`: rolled-back SQL test verifying tenant-isolated counts & tax totals (`ORG001` vs `ORG088`)
+- `services/ai-service/guardrails.py`, `app.py`, `test_guardrails.py`: schema-validated tool allowlist (rejects unknown tools & cross-org arguments with `403`), deterministic `compute_gst_penalty()` in code, `<UNTRUSTED_DOCUMENT_TEXT>` prompt wrapping, output ID redaction (`validate_assistant_output()`), sliding-window rate limiter (`429`), and max input size (`413`)
+- `frontend/src/pages/AiAssistantPage.tsx`: updated with `"AI can make mistakes"` notice, `/assistant/chat` tool/RAG integration, and signed-URL source preview links
+- Verified `pytest -v` (7/7 passed) and `npm run build` (`tsc && vite build`) passed
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 - `scripts/backup_to_d.ps1`: PowerShell backup script archiving `database/` and `docs/` (plus `pg_dump` when configured) to `D:\Backups\gst-compliance` with 30-day retention
 - `.github/workflows/ci.yml`: GitHub Actions CI running `frontend-build`, `research-checks`, and `sql-tests` (when `SUPABASE_DB_URL` secret is set)

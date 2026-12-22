@@ -20,6 +20,13 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from gst_extractor import extract_gst_fields
+from guardrails import (
+    SlidingWindowRateLimiter,
+    compute_gst_penalty,
+    select_tool_for_question,
+    validate_assistant_output,
+    validate_tool_call,
+)
 from rag import (
     build_rag_prompt,
     chunk_pages,
@@ -34,8 +41,10 @@ DEFAULT_CHAT_MODEL = os.environ.get("AI_CHAT_MODEL", "qwen3:4b-instruct")
 FALLBACK_CHAT_MODEL = os.environ.get("AI_CHAT_FALLBACK_MODEL", "qwen2.5:3b")
 EMBED_MODEL = os.environ.get("AI_EMBED_MODEL", "nomic-embed-text")
 MAX_INPUT_CHARS = 50_000
+MAX_QUESTION_CHARS = 2_000
 
-app = FastAPI(title="GST Compliance Local AI Service", version="0.1.0")
+app = FastAPI(title="GST Compliance Local AI Service", version="0.2.0")
+rate_limiter = SlidingWindowRateLimiter(max_requests=20, window_seconds=60)
 
 
 @dataclass
@@ -70,6 +79,13 @@ class RagIndexRequest(BaseModel):
 class RagQueryRequest(BaseModel):
     question: str
     top_k: int = 5
+    use_llm: bool = True
+
+
+class AssistantChatRequest(BaseModel):
+    question: str
+    tool_name: str | None = None
+    tool_args: dict[str, Any] = {}
     use_llm: bool = True
 
 
@@ -397,5 +413,117 @@ def rag_query(
         "citations": citations,
         "question_hash": q_hash,
         "retrieved_count": len(rows),
+    }
+
+
+@app.post("/assistant/chat")
+def assistant_chat(
+    req: AssistantChatRequest,
+    caller: CallerContext = Depends(_verify_jwt_and_load_user),
+):
+    rate_limiter.check(caller.user_id)
+    if len(req.question) > MAX_QUESTION_CHARS:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Question exceeds {MAX_QUESTION_CHARS} character limit",
+        )
+
+    chosen = (
+        (req.tool_name, req.tool_args)
+        if req.tool_name
+        else select_tool_for_question(req.question)
+    )
+    if not chosen:
+        # Fallback to RAG query
+        return rag_query(
+            RagQueryRequest(question=req.question, top_k=5, use_llm=req.use_llm),
+            caller=caller,
+        )
+
+    tool_name, raw_args = chosen
+    clean_args = validate_tool_call(tool_name, raw_args, caller.organization_id)
+    db_url = os.environ.get("SUPABASE_DB_URL")
+
+    tool_rows: list[dict[str, Any]] = []
+    if db_url:
+        import psycopg
+
+        with psycopg.connect(db_url) as conn:
+            with conn.cursor() as cur:
+                claims = json.dumps({"sub": caller.auth_sub, "role": "authenticated", "aal": "aal1"})
+                cur.execute("SELECT set_config('request.jwt.claims', %s, true)", (claims,))
+                cur.execute("SET LOCAL ROLE authenticated")
+                if tool_name == "upcoming_expiries":
+                    cur.execute(
+                        "SELECT source_type, record_id, document_id, document_name, label, expiry_date::text, days_remaining, computed_status "
+                        "FROM public.app_tool_upcoming_expiries(%s)",
+                        (clean_args["days"],),
+                    )
+                elif tool_name == "overdue_filings":
+                    cur.execute(
+                        "SELECT source_type, record_id, document_id, document_name, label, due_or_expiry_date::text, days_overdue, estimated_late_fee::float "
+                        "FROM public.app_tool_overdue_filings()"
+                    )
+                elif tool_name == "tax_totals":
+                    cur.execute(
+                        "SELECT financial_year, return_type, record_count, taxable_value::float, cgst::float, sgst::float, igst::float, total_tax::float "
+                        "FROM public.app_tool_tax_totals(%s)",
+                        (clean_args["financial_year"],),
+                    )
+                else:
+                    cur.execute(
+                        "SELECT renewal_id, document_id, document_name, compliance_type, expiry_date::text, approval_status, renewal_status, escalation_level "
+                        "FROM public.app_tool_renewal_status()"
+                    )
+                cols = [d[0] for d in cur.description]
+                tool_rows = [dict(zip(cols, r)) for r in cur.fetchall()]
+                cur.execute("RESET ROLE")
+
+    allowed_doc_ids = {str(r["document_id"]) for r in tool_rows if r.get("document_id")}
+    citations = [
+        {
+            "document_id": r["document_id"],
+            "document_name": r.get("document_name", r["document_id"]),
+            "source_page": 1,
+        }
+        for r in tool_rows
+        if r.get("document_id")
+    ]
+
+    # Deterministic penalty enrichment for overdue items
+    if tool_name == "overdue_filings":
+        for r in tool_rows:
+            r["calculated_penalty"] = compute_gst_penalty(int(r.get("days_overdue", 0)))
+
+    if not tool_rows:
+        raw_answer = f"No matching records found for {tool_name} in {caller.organization_id}."
+    elif not req.use_llm:
+        raw_answer = f"Computed {tool_name} ({len(tool_rows)} records): {json.dumps(tool_rows)}"
+    else:
+        prompt = (
+            "You are a GST compliance assistant. Explain ONLY the COMPUTED_TOOL_RESULT below. "
+            "Do not invent numbers or cite any ID not present in the result.\n"
+            f"COMPUTED_TOOL_RESULT:\n<UNTRUSTED_DOCUMENT_TEXT>\n{json.dumps(tool_rows)}\n</UNTRUSTED_DOCUMENT_TEXT>\n\n"
+            f"QUESTION: {req.question}"
+        )
+        with httpx.Client(timeout=120.0) as client:
+            res = client.post(
+                f"{OLLAMA_URL}/api/generate",
+                json={"model": DEFAULT_CHAT_MODEL, "prompt": prompt, "stream": False},
+            )
+            if res.status_code != 200:
+                raise HTTPException(status_code=502, detail=f"Ollama error: {res.text}")
+            raw_answer = res.json().get("response", "")
+
+    safe_answer, violations = validate_assistant_output(
+        raw_answer, caller.organization_id, allowed_doc_ids
+    )
+    return {
+        "tool_used": tool_name,
+        "rows": tool_rows,
+        "answer": safe_answer,
+        "citations": citations,
+        "output_violations_redacted": violations,
+        "notice": "AI can make mistakes. Verify due dates, tax totals, and citations against official records.",
     }
 
