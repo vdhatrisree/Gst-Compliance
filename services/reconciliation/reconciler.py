@@ -147,7 +147,7 @@ def reconcile_2b_vs_books(
         used_2b_ids.add(e["entry_id"])
 
         ims_warn = None
-        if e["ims_changed_after_draft"]:
+        if e.get("ims_changed_after_draft", False):
             ims_warn = f"IMS action changed after 14th draft ({e['ims_action']})"
         elif e["ims_action"] in ("REJECTED", "PENDING"):
             ims_warn = f"IMS action is {e['ims_action']} (ITC blocked)"
@@ -202,7 +202,7 @@ def reconcile_2b_vs_books(
                     "itc_at_risk": 0.0,
                     "ims_warning": (
                         f"IMS action changed after draft ({e['ims_action']})"
-                        if e["ims_changed_after_draft"]
+                        if e.get("ims_changed_after_draft", False)
                         else None
                     ),
                     "time_limit_warning": None,

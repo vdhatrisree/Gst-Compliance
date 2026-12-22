@@ -213,3 +213,4 @@ grant execute on function public.app_check_eway_required(char, char, numeric) to
 grant execute on function public.app_check_eway_alerts(integer) to authenticated;
 
 commit;
+
