@@ -1,0 +1,80 @@
+{
+  "access_policies": [
+    {
+      "policy_id": "POL_FIN_CONF_DENY",
+      "role": "Finance Manager",
+      "document_type": "License",
+      "action": "READ",
+      "organization_scope": "Own Organization",
+      "filing_period": "Any",
+      "classification": "Confidential",
+      "approval_required": false,
+      "decision": "Deny"
+    },
+    {
+      "policy_id": "POL_HR_CONF_DENY",
+      "role": "HR Manager",
+      "document_type": "License",
+      "action": "READ",
+      "organization_scope": "Own Organization",
+      "filing_period": "Any",
+      "classification": "Confidential",
+      "approval_required": false,
+      "decision": "Deny"
+    }
+  ],
+  "role_permissions": [
+    {"role": "Admin", "action": "READ", "allowed": true},
+    {"role": "Admin", "action": "DOWNLOAD", "allowed": true},
+    {"role": "Admin", "action": "UPLOAD", "allowed": true},
+    {"role": "Admin", "action": "APPROVE", "allowed": true},
+    {"role": "Admin", "action": "SHARE", "allowed": true},
+    {"role": "Admin", "action": "DELETE", "allowed": true},
+    {"role": "Auditor", "action": "READ", "allowed": true},
+    {"role": "Auditor", "action": "DOWNLOAD", "allowed": true},
+    {"role": "Accountant", "action": "READ", "allowed": true},
+    {"role": "Accountant", "action": "DOWNLOAD", "allowed": true},
+    {"role": "Accountant", "action": "UPLOAD", "allowed": true},
+    {"role": "Compliance Officer", "action": "READ", "allowed": true},
+    {"role": "Compliance Officer", "action": "DOWNLOAD", "allowed": true},
+    {"role": "Compliance Officer", "action": "UPLOAD", "allowed": true},
+    {"role": "Compliance Officer", "action": "APPROVE", "allowed": true},
+    {"role": "Compliance Officer", "action": "SHARE", "allowed": true},
+    {"role": "Finance Manager", "action": "READ", "allowed": true},
+    {"role": "Finance Manager", "action": "DOWNLOAD", "allowed": true},
+    {"role": "Finance Manager", "action": "UPLOAD", "allowed": true},
+    {"role": "Finance Manager", "action": "APPROVE", "allowed": true},
+    {"role": "HR Manager", "action": "READ", "allowed": true},
+    {"role": "HR Manager", "action": "DOWNLOAD", "allowed": true},
+    {"role": "IT Administrator", "action": "READ", "allowed": true},
+    {"role": "IT Administrator", "action": "DOWNLOAD", "allowed": true},
+    {"role": "IT Administrator", "action": "UPLOAD", "allowed": true},
+    {"role": "IT Administrator", "action": "SHARE", "allowed": true},
+    {"role": "Legal Advisor", "action": "READ", "allowed": true},
+    {"role": "Legal Advisor", "action": "DOWNLOAD", "allowed": true},
+    {"role": "Legal Advisor", "action": "UPLOAD", "allowed": true},
+    {"role": "Legal Advisor", "action": "SHARE", "allowed": true},
+    {"role": "Operations Head", "action": "READ", "allowed": true},
+    {"role": "Operations Head", "action": "DOWNLOAD", "allowed": true},
+    {"role": "Operations Head", "action": "UPLOAD", "allowed": true},
+    {"role": "Operations Head", "action": "SHARE", "allowed": true},
+    {"role": "Tax Consultant", "action": "READ", "allowed": true},
+    {"role": "Tax Consultant", "action": "DOWNLOAD", "allowed": true},
+    {"role": "Tax Consultant", "action": "UPLOAD", "allowed": true}
+  ],
+  "access_context_rules": [
+    {
+      "rule_id": "CTX_MFA_CONF_DL",
+      "role": "ANY",
+      "document_type": "ANY",
+      "classification": "Confidential",
+      "action": "DOWNLOAD",
+      "condition_type": "MFA_REQUIRED",
+      "parameters": {"min_aal": "aal2"},
+      "decision": "Deny",
+      "priority": 10,
+      "is_active": true
+    }
+  ]
+}
+

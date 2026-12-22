@@ -1,0 +1,17 @@
+{
+  "pdfs_evaluated": 105,
+  "dataset_dir": "D:\\Downloads\\gst_eval_pdfs",
+  "zero_validation_flags_count": 105,
+  "field_accuracy_pct": {
+    "gstin": 100.0,
+    "return_type": 100.0,
+    "tax_period": 100.0,
+    "taxable_value": 100.0,
+    "cgst": 100.0,
+    "sgst": 100.0,
+    "igst": 100.0,
+    "total_tax": 100.0,
+    "filing_date": 100.0
+  },
+  "overall_field_accuracy_pct": 100.0
+}
