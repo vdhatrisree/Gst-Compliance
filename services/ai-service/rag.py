@@ -87,3 +87,4 @@ def build_rag_prompt(question: str, chunks: list[dict[str, Any]]) -> str:
         f"AUTHORIZED_CONTEXT:\n{context_str}\n\n"
         f"QUESTION: {question}"
     )
+

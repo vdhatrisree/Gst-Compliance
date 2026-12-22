@@ -252,3 +252,4 @@ revoke all on function public.app_log_ai_query(text, text[], text, text) from pu
 grant execute on function public.app_log_ai_query(text, text[], text, text) to authenticated, service_role;
 
 commit;
+

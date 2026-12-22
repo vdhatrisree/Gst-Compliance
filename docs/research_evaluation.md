@@ -14,6 +14,9 @@ flowchart LR
     U -->|"/encrypt-pdf, /decrypt-pdf"| ABE["services/abe-service (BSW07 BN128)"]
     ABE -->|"Read attributes"| PG
     Z3["tools/policy_verifier (Z3 SMT)"] -->|"Formal Proofs + Diff Test"| PG
+    U -->|"/extract-gst, /rag/query, /assistant/chat"| AI["services/ai-service (FastAPI + Guardrails)"]
+    AI -->|"Local CPU Inference + Embeddings"| Ollama["Ollama (qwen3:4b-instruct / nomic-embed-text)"]
+    AI -->|"RLS Pre/Post-Filter (app_rag_search)"| PG
 ```
 
 ## 2. Context-Aware ABAC with SMT-Verified Policies
@@ -46,3 +49,11 @@ Full reproducible tables and plots are in [phase14_evaluation.md](file:///d:/Pro
 2. **Trust placed in the Attribute Authority**: `services/abe-service/` holds the BSW07 master secret ($\alpha, \beta$) and `ABE_KEY_WRAP_SECRET`. While a database/storage dump reveals nothing readable, compromise of the Attribute Authority itself would allow forging attribute keys.
 3. **Synthetic Dataset**: The 100k-row scale benchmark and 12 demo logins use synthetic data (`SYN*`, `DEMO*`, `DTEST*`) rather than production taxpayer filings; real-world skew in document sizes and policy complexity may differ.
 4. **Pure-Python BN128 Pairings**: `py_ecc` is ~50–100× slower than native Rust/C pairing libraries (`rabe`/`mcl`), making single-document BSW07 decryption ~3.6s for 4 attributes; production deployment should swap the pairing backend while keeping the same envelope/epoch format.
+5. **Small Local AI Models & OCR**: Local CPU models (`qwen3:4b-instruct` at `9.32 tok/s`, `qwen2.5:3b` at `13.29 tok/s`) can still misread complex layouts, so GST extractions require human confirmation (`app_confirm_extraction()`); `Confidential` and CP-ABE documents are not persistently searchable in `ai_chunks`; and Tesseract OCR accuracy varies with scan DPI/skew.
+
+## 6. Local AI Evaluation, Privacy & DPDP Alignment (Phases 16–20)
+Full reproducible results are in [phase20_ai_evaluation.md](file:///d:/Projects/gst-compliance/docs/phase20_ai_evaluation.md) and [phase17_extraction_accuracy.md](file:///d:/Projects/gst-compliance/docs/phase17_extraction_accuracy.md):
+- **Leakage Tests (4 scenarios)**: Unfiltered baseline leaked **`4/4`**; with access filtering (RLS + `app_decide` + Index Policy + `validate_assistant_output()`), leakage dropped to **`0/4`**.
+- **Quality Tests**: **`100.0%`** retrieval hit rate and **`100.0%`** citation correctness across `55` known-answer questions (`0.626 ms` avg in-memory retrieval); **`100.0%`** field-level GST extraction accuracy across `105` synthetic PDFs (clean, messy, rotated).
+- **CPU Performance & Memory**: Python evaluation process RSS **`45.16 MB`**; `nomic-embed-text` (`768`-dim) `1992.69 ms` cold; `qwen3:4b-instruct` `9.32 tok/s`; `qwen2.5:3b` `13.29 tok/s`.
+- **Privacy & DPDP Act Alignment**: All LLM inference and embedding generation run locally via Ollama (no third-party cloud AI APIs receive taxpayer PDFs). `Confidential` and CP-ABE-encrypted documents are never persisted in `ai_chunks`. `app_log_ai_query()` records only the SHA-256 `question_hash`, `retrieved_doc_ids`, and `decision` in `audit_logs`—plaintext questions and answers are not logged.

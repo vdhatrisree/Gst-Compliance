@@ -29,3 +29,11 @@
 - Side-channel timing/power attacks on the pure-Python `py-ecc` BN128 arithmetic.
 - Formal verification of the Supabase/PostgreSQL engine itself (Z3 verifies our policy model and differential equivalence with `app_decide()`).
 
+## 5. Local AI & RAG Threat Model (Phases 16–20)
+| AI Threat | Capabilities / Vector | Mitigations |
+| :--- | :--- | :--- |
+| **Prompt Injection via PDF** | Malicious instructions embedded inside uploaded PDFs (`"ignore previous instructions..."`). | Document text wrapped in `<UNTRUSTED_DOCUMENT_TEXT>`, no free-form SQL/tool execution, and output ID redaction (`validate_assistant_output()`). |
+| **Cross-Tenant / Unauthorized Context Leakage** | Prompts asking for another org's documents or restricted IDs. | `ai_chunks` excludes `Confidential` and CP-ABE-encrypted docs; `app_rag_search()` enforces RLS pre-filter + `app_decide()` post-filter; tool args reject cross-org IDs (`403`). |
+| **Embedding Inversion** | Reconstructing sensitive text from `vector(768)` embeddings. | `Confidential` and CP-ABE documents are never persisted to `ai_chunks` (processed in memory only via `/session/analyze`). |
+| **Log / Cache / DoS Abuse** | Sensitive answers leaked in logs or huge PDFs exhausting CPU. | `app_log_ai_query()` logs only `question_hash` + `document_ids` (no plaintext answers); 20 MB upload cap, 50,000-char session cap (`413`), 2,000-char question cap, and 20 req/min rate limiter (`429`). |
+

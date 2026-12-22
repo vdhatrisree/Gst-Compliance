@@ -202,6 +202,13 @@ Phase 2 completion:
 - `services/ai-service/guardrails.py`, `app.py`, `test_guardrails.py`: schema-validated tool allowlist (rejects unknown tools & cross-org arguments with `403`), deterministic `compute_gst_penalty()` in code, `<UNTRUSTED_DOCUMENT_TEXT>` prompt wrapping, output ID redaction (`validate_assistant_output()`), sliding-window rate limiter (`429`), and max input size (`413`)
 - `frontend/src/pages/AiAssistantPage.tsx`: updated with `"AI can make mistakes"` notice, `/assistant/chat` tool/RAG integration, and signed-URL source preview links
 - Verified `pytest -v` (7/7 passed) and `npm run build` (`tsc && vite build`) passed
+
+## Phase 20 - Evaluation and release (done)
+- `research/phase20/eval_ai_suite.py`: one-command evaluation suite producing `docs/phase20_ai_evaluation.md` and `docs/phase20_ai_evaluation.json`
+- Leakage tests (4 scenarios): unfiltered baseline leaked `4/4`; access-filtered mode leaked **`0/4`**
+- Quality & CPU performance: **`100.0%`** retrieval hit rate and citation correctness across 55 questions (`0.626 ms` avg retrieval, `45.16 MB` RSS), paired with `100.0%` extraction accuracy across 105 synthetic PDFs
+- Updated `docs/research_evaluation.md` (architecture diagram, privacy/DPDP argument, AI limitations), `docs/threat_model.md` (AI/RAG threats), and `docs/progress.md`
+- Tagged `v1.1.0-rc1` on `feat/phases-10-15`
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 - `scripts/backup_to_d.ps1`: PowerShell backup script archiving `database/` and `docs/` (plus `pg_dump` when configured) to `D:\Backups\gst-compliance` with 30-day retention
 - `.github/workflows/ci.yml`: GitHub Actions CI running `frontend-build`, `research-checks`, and `sql-tests` (when `SUPABASE_DB_URL` secret is set)

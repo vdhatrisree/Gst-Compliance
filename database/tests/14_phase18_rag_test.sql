@@ -86,3 +86,4 @@ $$;
 select *, (expected = actual) as as_expected from results order by n;
 
 rollback;
+

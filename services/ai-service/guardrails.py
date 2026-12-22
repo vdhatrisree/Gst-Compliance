@@ -126,3 +126,4 @@ def validate_assistant_output(
     cleaned = ORG_ID_PATTERN.sub(_check_org, answer)
     cleaned = DOC_ID_PATTERN.sub(_check_doc, cleaned)
     return cleaned, violations
+

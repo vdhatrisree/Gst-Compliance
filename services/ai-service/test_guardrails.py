@@ -92,3 +92,4 @@ def test_deterministic_penalty_and_output_redaction():
     assert "[REDACTED_ORG]" in cleaned
     assert "DTEST002" in cleaned
     assert len(viols) == 2
+

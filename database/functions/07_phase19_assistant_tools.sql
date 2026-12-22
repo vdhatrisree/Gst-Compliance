@@ -146,3 +146,4 @@ $$;
 grant execute on function public.app_tool_renewal_status() to authenticated;
 
 commit;
+

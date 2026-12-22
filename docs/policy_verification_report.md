@@ -1,6 +1,6 @@
 # Phase 11: Policy Verification Report
 
-- Generated at: `2026-12-22T06:09:57.309811+00:00`
+- Generated at: `2026-12-22T06:28:10.704489+00:00`
 - Source: `snapshot:tools\policy_verifier\sample_rules.json`
 - ABAC rules: `2` | Context rules: `1`
 

@@ -106,3 +106,4 @@ def test_rag_tenant_isolation_citations_and_audit(monkeypatch):
     assert AI_AUDIT_LOG[0]["decision"] == "DENIED"
     assert AI_AUDIT_LOG[1]["decision"] == "ALLOWED"
     assert "answer" not in AI_AUDIT_LOG[1]
+
