@@ -115,4 +115,11 @@ Phase 2 completion:
 - `database/triggers/02_audit_and_workflow_triggers.sql`: enforces `approval_required` on `documents` inserts, logs `documents` `INSERT`/`UPDATE` + creates initial `workflow_events`, and logs `licenses`/`gst_compliance`/`renewals` `INSERT`/`UPDATE`/`DELETE` to `audit_logs`
 - `frontend/src/pages/DocumentsPage.tsx`: download action now calls `app_log_document_access(..., 'DOWNLOAD')` so downloads are audited in `audit_logs`
 - `database/tests/07_phase7_audit_and_approval_test.sql`: all 7 checks passing (audit triggers, download logging, hash-chain validity, tamper detection, and approval workflow)
+
+## Phase 8 - Research layer (done)
+- `database/tests/08_phase8_abac_evaluation.sql`: live SQL evaluation of ABAC rule coverage, conflicts, `'All Organizations'` scope rules, and 1,000-call `app_is_allowed()` latency
+- `research/cpabe_prototype.py`: policy-tree CP-ABE prototype (Shamir threshold access tree over `GF(2^256 - 189)` + SHA-256 CTR + HMAC-SHA256) with keygen, keystore persistence, and key rotation
+- `research/audit_anchor.py`: Merkle-root audit hash-chain anchoring prototype
+- `research/benchmark_models.py` & `research/benchmark_results.json`: comparative benchmark (500 iterations, 8,704-byte payload): RBAC `0.00009 ms`, RBAC+ABAC `0.00016 ms`, RBAC+ABAC+CP-ABE decrypt `1.21506 ms`
+- `docs/research_evaluation.md`: full write-up of results, security/performance comparison, and limitations (including `'All Organizations'` scope decision)
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
