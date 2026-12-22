@@ -5,6 +5,7 @@ import {
   Bot,
   FileCheck2,
   FileText,
+  GitCompare,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -90,6 +91,10 @@ export function Layout() {
           <NavLink to="/gst-records" className="nav-link">
             <Receipt size={18} />
             <span>GST Records</span>
+          </NavLink>
+          <NavLink to="/reconciliation" className="nav-link">
+            <GitCompare size={18} />
+            <span>2B/3B Reconcile</span>
           </NavLink>
           <NavLink to="/extractions" className="nav-link">
             <FileCheck2 size={18} />

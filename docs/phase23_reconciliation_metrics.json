@@ -1,0 +1,14 @@
+{
+  "planted_cases": 7,
+  "precision": 1.0,
+  "recall": 1.0,
+  "itc_at_risk_inr": 5100.0,
+  "summary_counts": {
+    "matched": 2,
+    "amount_mismatch": 1,
+    "in_books_only": 1,
+    "duplicate": 1,
+    "wrong_period": 1,
+    "in_2b_only": 1
+  }
+}

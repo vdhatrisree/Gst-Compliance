@@ -259,3 +259,4 @@ where g.filing_status = 'Pending'
 grant select on public.v_gst_exposure to authenticated;
 
 commit;
+

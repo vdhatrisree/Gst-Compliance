@@ -89,6 +89,12 @@ Phase 2 completion:
 - `frontend/src/contexts/AuthContext.tsx` & `frontend/src/components/ProtectedRoute.tsx`: Supabase Auth login/logout, session persistence, and loading `public.users`, `public.organizations`, and `public.role_permissions`
 - Pages implemented: `LoginPage`, `DashboardPage` (role-filtered counts + RBAC baseline permissions), `DocumentsPage`, `LicensesPage`, `GstRecordsPage`, `RenewalsPage`, `NotificationsPage` (with mark-as-read for own notifications)
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
+
+## Phase 23 - GSTR-2B and GSTR-3B reconciliation (implemented, ready for SQL verification)
+- `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
+- `database/tests/18_phase23_reconciliation_test.sql`: 5 rolled-back checks for tenant isolation, Auditor write block, and reconciliation audit logging
+- `services/reconciliation/reconciler.py` & `test_reconciler.py`: GSTR-2B JSON & Purchase CSV importers (SHA-256 hashed), normalized invoice matching, all 6 categories (`matched`, `amount_mismatch`, `in_2b_only`, `in_books_only`, `duplicate`, `wrong_period`), IMS warnings, Sec 16(4) time-limit checks, ITC at risk, and CSV export (100% precision & 100% recall on planted mismatches -> `docs/phase23_reconciliation_metrics.json`)
+- `frontend/src/pages/ReconciliationPage.tsx`: `/reconciliation` UI with CSV export and audit logging
 - Next: run `npm run dev` in `frontend/` and verify each of the 12 test logins matches the SQL test visibility counts
 
 ## Phase 4 - Document management (implemented, ready for SQL & UI verification)
@@ -96,6 +102,12 @@ Phase 2 completion:
 - `frontend/src/pages/UploadDocumentPage.tsx`: PDF upload page (`/upload`) that computes SHA-256 in the browser (`crypto.subtle.digest`), inserts metadata into `public.documents` (`storage_path`, `file_hash`, `file_size`, `mime_type`), and uploads the PDF to `compliance-documents`
 - `frontend/src/pages/DocumentsPage.tsx`: downloads via short-lived (60s) signed URLs after verifying `app_can_download_document()`
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
+
+## Phase 23 - GSTR-2B and GSTR-3B reconciliation (implemented, ready for SQL verification)
+- `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
+- `database/tests/18_phase23_reconciliation_test.sql`: 5 rolled-back checks for tenant isolation, Auditor write block, and reconciliation audit logging
+- `services/reconciliation/reconciler.py` & `test_reconciler.py`: GSTR-2B JSON & Purchase CSV importers (SHA-256 hashed), normalized invoice matching, all 6 categories (`matched`, `amount_mismatch`, `in_2b_only`, `in_books_only`, `duplicate`, `wrong_period`), IMS warnings, Sec 16(4) time-limit checks, ITC at risk, and CSV export (100% precision & 100% recall on planted mismatches -> `docs/phase23_reconciliation_metrics.json`)
+- `frontend/src/pages/ReconciliationPage.tsx`: `/reconciliation` UI with CSV export and audit logging
 
 ## Phase 5 - Processing engine and scheduling (done)
 - **Single source of truth for `expiry_date`**: `licenses.expiry_date` is authoritative for licenses (`trg_sync_license_expiry` syncs changes to `documents.expiry_date` and open `renewals.expiry_date`), `documents.expiry_date` for non-license renewable documents, and `gst_compliance.due_date` for GST returns
@@ -159,6 +171,12 @@ Phase 2 completion:
 - `database/tests/11_phase13_encrypted_docs_test.sql`: all 3 checks passing (5 encryption columns, `app_log_decrypt_attempt()`, and valid audit hash chain)
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
+## Phase 23 - GSTR-2B and GSTR-3B reconciliation (implemented, ready for SQL verification)
+- `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
+- `database/tests/18_phase23_reconciliation_test.sql`: 5 rolled-back checks for tenant isolation, Auditor write block, and reconciliation audit logging
+- `services/reconciliation/reconciler.py` & `test_reconciler.py`: GSTR-2B JSON & Purchase CSV importers (SHA-256 hashed), normalized invoice matching, all 6 categories (`matched`, `amount_mismatch`, `in_2b_only`, `in_books_only`, `duplicate`, `wrong_period`), IMS warnings, Sec 16(4) time-limit checks, ITC at risk, and CSV export (100% precision & 100% recall on planted mismatches -> `docs/phase23_reconciliation_metrics.json`)
+- `frontend/src/pages/ReconciliationPage.tsx`: `/reconciliation` UI with CSV export and audit logging
+
 ## Phase 14 - Scale and attack evaluation (done)
 - `research/phase14/generate_synthetic_dataset.py`: generates 100k–1M synthetic documents on `D:\Downloads\gst_synthetic_100k.csv`
 - `research/phase14/scale_and_latency_eval.py`: measures 100k-row unindexed vs indexed lookup, 4-configuration comparison (RBAC, RBAC+ABAC, RBAC+ABAC+Context, RBAC+ABAC+Context+CP-ABE), and CP-ABE attribute scaling (2–10 attributes) with stated warm-up and measured runs
@@ -216,13 +234,31 @@ Phase 2 completion:
 - `frontend/src/lib/gstin.ts` & `gstin.test.ts`: TypeScript GSTIN checksum validator + shared test vectors (all passing alongside `npm run build`)
 - `database/tests/16_phase21_gst_rules_and_gstin_test.sql`: all 9 checks passing (GSTIN vectors, `gst_rules` Admin-only audit, and dynamic due-date recalculation when a rule's effective date changes)
 
-## Phase 22 - Late fee and interest calculator (implemented, ready for SQL verification)
+## Phase 22 - Late fee and interest calculator (done)
 - `database/migrations/11_phase22_late_fee_and_interest.sql`: seeds versioned late-fee rules (`LATE_FEE_GSTR1`, `LATE_FEE_GSTR3B` with nil/non-nil per-day rates, CGST/SGST split, and turnover-slab caps) and interest rules (`RULE_INT_PRE2026` pre-2026 vs `RULE_INT_RULE88B_2026` net-minus-cash + 24% excess ITC); adds `app_calculate_gst_exposure()` and `v_gst_exposure` view
-- `database/tests/17_phase22_late_fee_interest_test.sql`: 9 rolled-back worked-example checks to the paisa (Rule 88B `1183.56`, pre-2026 `1479.45`, nil cap `500.00`, slab cap `2000.00`, excess ITC `986.30`)
+- `database/tests/17_phase22_late_fee_interest_test.sql`: all 9 worked-example checks passing to the paisa (Rule 88B `1183.56`, pre-2026 `1479.45`, nil cap `500.00`, slab cap `2000.00`, excess ITC `986.30`)
 - `frontend/src/pages/DashboardPage.tsx` & `GstRecordsPage.tsx`: Overdue GST Exposure (Estimate) card + step-by-step exposure & rule-version explanation panel
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
+
+## Phase 23 - GSTR-2B and GSTR-3B reconciliation (implemented, ready for SQL verification)
+- `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
+- `database/tests/18_phase23_reconciliation_test.sql`: 5 rolled-back checks for tenant isolation, Auditor write block, and reconciliation audit logging
+- `services/reconciliation/reconciler.py` & `test_reconciler.py`: GSTR-2B JSON & Purchase CSV importers (SHA-256 hashed), normalized invoice matching, all 6 categories (`matched`, `amount_mismatch`, `in_2b_only`, `in_books_only`, `duplicate`, `wrong_period`), IMS warnings, Sec 16(4) time-limit checks, ITC at risk, and CSV export (100% precision & 100% recall on planted mismatches -> `docs/phase23_reconciliation_metrics.json`)
+- `frontend/src/pages/ReconciliationPage.tsx`: `/reconciliation` UI with CSV export and audit logging
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
+
+## Phase 23 - GSTR-2B and GSTR-3B reconciliation (implemented, ready for SQL verification)
+- `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
+- `database/tests/18_phase23_reconciliation_test.sql`: 5 rolled-back checks for tenant isolation, Auditor write block, and reconciliation audit logging
+- `services/reconciliation/reconciler.py` & `test_reconciler.py`: GSTR-2B JSON & Purchase CSV importers (SHA-256 hashed), normalized invoice matching, all 6 categories (`matched`, `amount_mismatch`, `in_2b_only`, `in_books_only`, `duplicate`, `wrong_period`), IMS warnings, Sec 16(4) time-limit checks, ITC at risk, and CSV export (100% precision & 100% recall on planted mismatches -> `docs/phase23_reconciliation_metrics.json`)
+- `frontend/src/pages/ReconciliationPage.tsx`: `/reconciliation` UI with CSV export and audit logging
 - `scripts/backup_to_d.ps1`: PowerShell backup script archiving `database/` and `docs/` (plus `pg_dump` when configured) to `D:\Backups\gst-compliance` with 30-day retention
 - `.github/workflows/ci.yml`: GitHub Actions CI running `frontend-build`, `research-checks`, and `sql-tests` (when `SUPABASE_DB_URL` secret is set)
 - `docs/deployment_and_dpdp.md`: documents `dev`/`staging`/`production` separation, DPDP retention/erasure, key rotation, and production test-data cleanup checklist
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
+
+## Phase 23 - GSTR-2B and GSTR-3B reconciliation (implemented, ready for SQL verification)
+- `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
+- `database/tests/18_phase23_reconciliation_test.sql`: 5 rolled-back checks for tenant isolation, Auditor write block, and reconciliation audit logging
+- `services/reconciliation/reconciler.py` & `test_reconciler.py`: GSTR-2B JSON & Purchase CSV importers (SHA-256 hashed), normalized invoice matching, all 6 categories (`matched`, `amount_mismatch`, `in_2b_only`, `in_books_only`, `duplicate`, `wrong_period`), IMS warnings, Sec 16(4) time-limit checks, ITC at risk, and CSV export (100% precision & 100% recall on planted mismatches -> `docs/phase23_reconciliation_metrics.json`)
+- `frontend/src/pages/ReconciliationPage.tsx`: `/reconciliation` UI with CSV export and audit logging
