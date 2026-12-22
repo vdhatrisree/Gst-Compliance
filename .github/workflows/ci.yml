@@ -73,3 +73,21 @@ jobs:
             psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f "$f"
           done
 
+
+  policy-verifier:
+    runs-on: ubuntu-latest
+    env:
+      POLICY_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r tools/policy_verifier/requirements.txt
+      - name: Run Z3 policy verifier and linter
+        run: |
+          if [ -n "$POLICY_DB_URL" ]; then
+            python tools/policy_verifier/verify_policies.py --strict
+          else
+            python tools/policy_verifier/verify_policies.py --snapshot tools/policy_verifier/sample_rules.json --strict
+          fi

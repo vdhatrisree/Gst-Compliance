@@ -1,0 +1,44 @@
+{
+  "generated_at": "2026-12-22T05:51:20.918597+00:00",
+  "source": "snapshot:d:\\Projects\\gst-compliance\\tools\\policy_verifier\\sample_rules.json",
+  "linter": {
+    "total_abac_rules": 2,
+    "total_context_rules": 1,
+    "conflicts": [],
+    "uncovered_abac_count": 898,
+    "uncovered_no_baseline_count": 345,
+    "shadowed_rules": [],
+    "redundant_allow_rules": [],
+    "roles_with_no_read_path": []
+  },
+  "z3_proofs": [
+    {
+      "property": "no_cross_organization_access",
+      "description": "No user can ever access a document belonging to a different organization.",
+      "status": "PROVED",
+      "counterexample": null
+    },
+    {
+      "property": "deny_always_overrides_allow",
+      "description": "An explicit ABAC Deny rule always overrides RBAC or ABAC Allow.",
+      "status": "PROVED",
+      "counterexample": null
+    },
+    {
+      "property": "auditor_never_gains_write_actions",
+      "description": "Auditor must never gain UPLOAD, APPROVE, or DELETE on any document.",
+      "status": "PROVED",
+      "counterexample": null
+    },
+    {
+      "property": "no_self_approval_non_admin",
+      "description": "Non-Admin users cannot approve their own workflow submission (separation of duties).",
+      "status": "PROVED",
+      "counterexample": null
+    }
+  ],
+  "differential_test": {
+    "executed": false,
+    "reason": "Offline snapshot mode (no DB URL)"
+  }
+}

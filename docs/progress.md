@@ -136,6 +136,12 @@ Phase 2 completion:
 - `database/triggers/03_fix_child_audit_cascade_delete.sql`: fixes `trg_audit_child_table()` on cascaded document deletes so parent document deletion does not violate `audit_logs_document_id_fkey`
 - `database/tests/10_phase10_context_abac_test.sql`: all 12 checks passing (every reason code, Confidential download `aal1` vs `aal2`, `TIME_WINDOW`, `NETWORK_ZONE`, and audit logging)
 - Regression tests `01_documents_rls_test.sql`, `02_documents_write_test.sql` (all 10 scenarios), and `03_dependent_tables_test.sql`: all passing with unchanged results
+
+## Phase 11 - Policy verification (linter and Z3 proofs) (done)
+- `tools/policy_verifier/verify_policies.py` & `requirements.txt` (installed in `.venv` on `D:` with `z3-solver` and `psycopg[binary]`): reads `access_policies`, `role_permissions`, and `access_context_rules` via read-only `POLICY_DB_URL`/`SUPABASE_DB_URL` (or `--snapshot`), runs 5 linter checks, proves 4 Z3 invariants, and runs a differential test against `app_decide()`
+- `database/migrations/06_phase11_auditor_policy_fix.sql`: removes `Auditor` `Allow` rules for `UPLOAD`, `APPROVE`, and `DELETE` in `access_policies` to resolve the Auditor least-privilege finding
+- `docs/policy_verification_report.md` & `docs/policy_verification_report.json`: generated report showing all 4 Z3 properties `PROVED` on the cleaned ruleset
+- `.github/workflows/ci.yml`: added `policy-verifier` job running `--strict` (fails CI on any violated Z3 property or differential disagreement)
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 - `scripts/backup_to_d.ps1`: PowerShell backup script archiving `database/` and `docs/` (plus `pg_dump` when configured) to `D:\Backups\gst-compliance` with 30-day retention
 - `.github/workflows/ci.yml`: GitHub Actions CI running `frontend-build`, `research-checks`, and `sql-tests` (when `SUPABASE_DB_URL` secret is set)
