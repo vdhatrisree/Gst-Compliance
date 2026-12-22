@@ -90,11 +90,17 @@ Phase 2 completion:
 - Pages implemented: `LoginPage`, `DashboardPage` (role-filtered counts + RBAC baseline permissions), `DocumentsPage`, `LicensesPage`, `GstRecordsPage`, `RenewalsPage`, `NotificationsPage` (with mark-as-read for own notifications)
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 23 - GSTR-2B and GSTR-3B reconciliation (implemented, ready for SQL verification)
+## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
-- `database/tests/18_phase23_reconciliation_test.sql`: 5 rolled-back checks for tenant isolation, Auditor write block, and reconciliation audit logging
+- `database/tests/18_phase23_reconciliation_test.sql`: all 5 checks passing (tenant isolation, Auditor write block, and reconciliation audit logging)
 - `services/reconciliation/reconciler.py` & `test_reconciler.py`: GSTR-2B JSON & Purchase CSV importers (SHA-256 hashed), normalized invoice matching, all 6 categories (`matched`, `amount_mismatch`, `in_2b_only`, `in_books_only`, `duplicate`, `wrong_period`), IMS warnings, Sec 16(4) time-limit checks, ITC at risk, and CSV export (100% precision & 100% recall on planted mismatches -> `docs/phase23_reconciliation_metrics.json`)
 - `frontend/src/pages/ReconciliationPage.tsx`: `/reconciliation` UI with CSV export and audit logging
+
+## Phase 24 - E-way bill tracking and expiry (implemented, ready for SQL verification)
+- `database/migrations/13_phase24_eway_bills.sql`: creates `eway_state_thresholds` (central ₹50k vs state intrastate thresholds), `eway_bills` (with RLS), `EWAY_VALIDITY_RULES` in `gst_rules`, `app_compute_eway_validity()` (200 km/day Normal, 20 km/day ODC, ending 23:59:59), `app_check_eway_required()`, and `app_check_eway_alerts()`
+- `database/tests/19_phase24_eway_bills_test.sql`: 7 rolled-back checks covering 180/350/620 km (1/2/4 days), 45 km ODC (3 days), MH vs interstate threshold, and expiry/in-transit alerts
+- `frontend/src/pages/EwayBillsPage.tsx`: `/eway-bills` tracking table, validity calculator, and expiry calendar view
+- Verified `npm run build` (`tsc && vite build`) passes cleanly
 - Next: run `npm run dev` in `frontend/` and verify each of the 12 test logins matches the SQL test visibility counts
 
 ## Phase 4 - Document management (implemented, ready for SQL & UI verification)
@@ -103,11 +109,17 @@ Phase 2 completion:
 - `frontend/src/pages/DocumentsPage.tsx`: downloads via short-lived (60s) signed URLs after verifying `app_can_download_document()`
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 23 - GSTR-2B and GSTR-3B reconciliation (implemented, ready for SQL verification)
+## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
-- `database/tests/18_phase23_reconciliation_test.sql`: 5 rolled-back checks for tenant isolation, Auditor write block, and reconciliation audit logging
+- `database/tests/18_phase23_reconciliation_test.sql`: all 5 checks passing (tenant isolation, Auditor write block, and reconciliation audit logging)
 - `services/reconciliation/reconciler.py` & `test_reconciler.py`: GSTR-2B JSON & Purchase CSV importers (SHA-256 hashed), normalized invoice matching, all 6 categories (`matched`, `amount_mismatch`, `in_2b_only`, `in_books_only`, `duplicate`, `wrong_period`), IMS warnings, Sec 16(4) time-limit checks, ITC at risk, and CSV export (100% precision & 100% recall on planted mismatches -> `docs/phase23_reconciliation_metrics.json`)
 - `frontend/src/pages/ReconciliationPage.tsx`: `/reconciliation` UI with CSV export and audit logging
+
+## Phase 24 - E-way bill tracking and expiry (implemented, ready for SQL verification)
+- `database/migrations/13_phase24_eway_bills.sql`: creates `eway_state_thresholds` (central ₹50k vs state intrastate thresholds), `eway_bills` (with RLS), `EWAY_VALIDITY_RULES` in `gst_rules`, `app_compute_eway_validity()` (200 km/day Normal, 20 km/day ODC, ending 23:59:59), `app_check_eway_required()`, and `app_check_eway_alerts()`
+- `database/tests/19_phase24_eway_bills_test.sql`: 7 rolled-back checks covering 180/350/620 km (1/2/4 days), 45 km ODC (3 days), MH vs interstate threshold, and expiry/in-transit alerts
+- `frontend/src/pages/EwayBillsPage.tsx`: `/eway-bills` tracking table, validity calculator, and expiry calendar view
+- Verified `npm run build` (`tsc && vite build`) passes cleanly
 
 ## Phase 5 - Processing engine and scheduling (done)
 - **Single source of truth for `expiry_date`**: `licenses.expiry_date` is authoritative for licenses (`trg_sync_license_expiry` syncs changes to `documents.expiry_date` and open `renewals.expiry_date`), `documents.expiry_date` for non-license renewable documents, and `gst_compliance.due_date` for GST returns
@@ -171,11 +183,17 @@ Phase 2 completion:
 - `database/tests/11_phase13_encrypted_docs_test.sql`: all 3 checks passing (5 encryption columns, `app_log_decrypt_attempt()`, and valid audit hash chain)
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 23 - GSTR-2B and GSTR-3B reconciliation (implemented, ready for SQL verification)
+## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
-- `database/tests/18_phase23_reconciliation_test.sql`: 5 rolled-back checks for tenant isolation, Auditor write block, and reconciliation audit logging
+- `database/tests/18_phase23_reconciliation_test.sql`: all 5 checks passing (tenant isolation, Auditor write block, and reconciliation audit logging)
 - `services/reconciliation/reconciler.py` & `test_reconciler.py`: GSTR-2B JSON & Purchase CSV importers (SHA-256 hashed), normalized invoice matching, all 6 categories (`matched`, `amount_mismatch`, `in_2b_only`, `in_books_only`, `duplicate`, `wrong_period`), IMS warnings, Sec 16(4) time-limit checks, ITC at risk, and CSV export (100% precision & 100% recall on planted mismatches -> `docs/phase23_reconciliation_metrics.json`)
 - `frontend/src/pages/ReconciliationPage.tsx`: `/reconciliation` UI with CSV export and audit logging
+
+## Phase 24 - E-way bill tracking and expiry (implemented, ready for SQL verification)
+- `database/migrations/13_phase24_eway_bills.sql`: creates `eway_state_thresholds` (central ₹50k vs state intrastate thresholds), `eway_bills` (with RLS), `EWAY_VALIDITY_RULES` in `gst_rules`, `app_compute_eway_validity()` (200 km/day Normal, 20 km/day ODC, ending 23:59:59), `app_check_eway_required()`, and `app_check_eway_alerts()`
+- `database/tests/19_phase24_eway_bills_test.sql`: 7 rolled-back checks covering 180/350/620 km (1/2/4 days), 45 km ODC (3 days), MH vs interstate threshold, and expiry/in-transit alerts
+- `frontend/src/pages/EwayBillsPage.tsx`: `/eway-bills` tracking table, validity calculator, and expiry calendar view
+- Verified `npm run build` (`tsc && vite build`) passes cleanly
 
 ## Phase 14 - Scale and attack evaluation (done)
 - `research/phase14/generate_synthetic_dataset.py`: generates 100k–1M synthetic documents on `D:\Downloads\gst_synthetic_100k.csv`
@@ -240,25 +258,43 @@ Phase 2 completion:
 - `frontend/src/pages/DashboardPage.tsx` & `GstRecordsPage.tsx`: Overdue GST Exposure (Estimate) card + step-by-step exposure & rule-version explanation panel
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 23 - GSTR-2B and GSTR-3B reconciliation (implemented, ready for SQL verification)
+## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
-- `database/tests/18_phase23_reconciliation_test.sql`: 5 rolled-back checks for tenant isolation, Auditor write block, and reconciliation audit logging
+- `database/tests/18_phase23_reconciliation_test.sql`: all 5 checks passing (tenant isolation, Auditor write block, and reconciliation audit logging)
 - `services/reconciliation/reconciler.py` & `test_reconciler.py`: GSTR-2B JSON & Purchase CSV importers (SHA-256 hashed), normalized invoice matching, all 6 categories (`matched`, `amount_mismatch`, `in_2b_only`, `in_books_only`, `duplicate`, `wrong_period`), IMS warnings, Sec 16(4) time-limit checks, ITC at risk, and CSV export (100% precision & 100% recall on planted mismatches -> `docs/phase23_reconciliation_metrics.json`)
 - `frontend/src/pages/ReconciliationPage.tsx`: `/reconciliation` UI with CSV export and audit logging
+
+## Phase 24 - E-way bill tracking and expiry (implemented, ready for SQL verification)
+- `database/migrations/13_phase24_eway_bills.sql`: creates `eway_state_thresholds` (central ₹50k vs state intrastate thresholds), `eway_bills` (with RLS), `EWAY_VALIDITY_RULES` in `gst_rules`, `app_compute_eway_validity()` (200 km/day Normal, 20 km/day ODC, ending 23:59:59), `app_check_eway_required()`, and `app_check_eway_alerts()`
+- `database/tests/19_phase24_eway_bills_test.sql`: 7 rolled-back checks covering 180/350/620 km (1/2/4 days), 45 km ODC (3 days), MH vs interstate threshold, and expiry/in-transit alerts
+- `frontend/src/pages/EwayBillsPage.tsx`: `/eway-bills` tracking table, validity calculator, and expiry calendar view
+- Verified `npm run build` (`tsc && vite build`) passes cleanly
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 23 - GSTR-2B and GSTR-3B reconciliation (implemented, ready for SQL verification)
+## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
-- `database/tests/18_phase23_reconciliation_test.sql`: 5 rolled-back checks for tenant isolation, Auditor write block, and reconciliation audit logging
+- `database/tests/18_phase23_reconciliation_test.sql`: all 5 checks passing (tenant isolation, Auditor write block, and reconciliation audit logging)
 - `services/reconciliation/reconciler.py` & `test_reconciler.py`: GSTR-2B JSON & Purchase CSV importers (SHA-256 hashed), normalized invoice matching, all 6 categories (`matched`, `amount_mismatch`, `in_2b_only`, `in_books_only`, `duplicate`, `wrong_period`), IMS warnings, Sec 16(4) time-limit checks, ITC at risk, and CSV export (100% precision & 100% recall on planted mismatches -> `docs/phase23_reconciliation_metrics.json`)
 - `frontend/src/pages/ReconciliationPage.tsx`: `/reconciliation` UI with CSV export and audit logging
+
+## Phase 24 - E-way bill tracking and expiry (implemented, ready for SQL verification)
+- `database/migrations/13_phase24_eway_bills.sql`: creates `eway_state_thresholds` (central ₹50k vs state intrastate thresholds), `eway_bills` (with RLS), `EWAY_VALIDITY_RULES` in `gst_rules`, `app_compute_eway_validity()` (200 km/day Normal, 20 km/day ODC, ending 23:59:59), `app_check_eway_required()`, and `app_check_eway_alerts()`
+- `database/tests/19_phase24_eway_bills_test.sql`: 7 rolled-back checks covering 180/350/620 km (1/2/4 days), 45 km ODC (3 days), MH vs interstate threshold, and expiry/in-transit alerts
+- `frontend/src/pages/EwayBillsPage.tsx`: `/eway-bills` tracking table, validity calculator, and expiry calendar view
+- Verified `npm run build` (`tsc && vite build`) passes cleanly
 - `scripts/backup_to_d.ps1`: PowerShell backup script archiving `database/` and `docs/` (plus `pg_dump` when configured) to `D:\Backups\gst-compliance` with 30-day retention
 - `.github/workflows/ci.yml`: GitHub Actions CI running `frontend-build`, `research-checks`, and `sql-tests` (when `SUPABASE_DB_URL` secret is set)
 - `docs/deployment_and_dpdp.md`: documents `dev`/`staging`/`production` separation, DPDP retention/erasure, key rotation, and production test-data cleanup checklist
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 23 - GSTR-2B and GSTR-3B reconciliation (implemented, ready for SQL verification)
+## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
-- `database/tests/18_phase23_reconciliation_test.sql`: 5 rolled-back checks for tenant isolation, Auditor write block, and reconciliation audit logging
+- `database/tests/18_phase23_reconciliation_test.sql`: all 5 checks passing (tenant isolation, Auditor write block, and reconciliation audit logging)
 - `services/reconciliation/reconciler.py` & `test_reconciler.py`: GSTR-2B JSON & Purchase CSV importers (SHA-256 hashed), normalized invoice matching, all 6 categories (`matched`, `amount_mismatch`, `in_2b_only`, `in_books_only`, `duplicate`, `wrong_period`), IMS warnings, Sec 16(4) time-limit checks, ITC at risk, and CSV export (100% precision & 100% recall on planted mismatches -> `docs/phase23_reconciliation_metrics.json`)
 - `frontend/src/pages/ReconciliationPage.tsx`: `/reconciliation` UI with CSV export and audit logging
+
+## Phase 24 - E-way bill tracking and expiry (implemented, ready for SQL verification)
+- `database/migrations/13_phase24_eway_bills.sql`: creates `eway_state_thresholds` (central ₹50k vs state intrastate thresholds), `eway_bills` (with RLS), `EWAY_VALIDITY_RULES` in `gst_rules`, `app_compute_eway_validity()` (200 km/day Normal, 20 km/day ODC, ending 23:59:59), `app_check_eway_required()`, and `app_check_eway_alerts()`
+- `database/tests/19_phase24_eway_bills_test.sql`: 7 rolled-back checks covering 180/350/620 km (1/2/4 days), 45 km ODC (3 days), MH vs interstate threshold, and expiry/in-transit alerts
+- `frontend/src/pages/EwayBillsPage.tsx`: `/eway-bills` tracking table, validity calculator, and expiry calendar view
+- Verified `npm run build` (`tsc && vite build`) passes cleanly

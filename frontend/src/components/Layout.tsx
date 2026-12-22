@@ -12,6 +12,7 @@ import {
   Receipt,
   RefreshCw,
   ShieldCheck,
+  Truck,
   Upload,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
@@ -95,6 +96,10 @@ export function Layout() {
           <NavLink to="/reconciliation" className="nav-link">
             <GitCompare size={18} />
             <span>2B/3B Reconcile</span>
+          </NavLink>
+          <NavLink to="/eway-bills" className="nav-link">
+            <Truck size={18} />
+            <span>E-Way Bills</span>
           </NavLink>
           <NavLink to="/extractions" className="nav-link">
             <FileCheck2 size={18} />

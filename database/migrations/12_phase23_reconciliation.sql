@@ -157,3 +157,4 @@ revoke all on function public.app_log_reconciliation_run(text, numeric) from pub
 grant execute on function public.app_log_reconciliation_run(text, numeric) to authenticated, service_role;
 
 commit;
+
