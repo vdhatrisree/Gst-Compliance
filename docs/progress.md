@@ -90,12 +90,19 @@ Phase 2 completion:
 - Pages implemented: `LoginPage`, `DashboardPage` (role-filtered counts + RBAC baseline permissions), `DocumentsPage`, `LicensesPage`, `GstRecordsPage`, `RenewalsPage`, `NotificationsPage` (with mark-as-read for own notifications)
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 25 - GSP sandbox integration (implemented, ready for SQL verification)
+## Phase 25 - GSP sandbox integration (done)
 - `docs/gsp_selection.md`: spike comparing Quicko GST API, Masters India, and ClearTax/IrisGST; selected Quicko Sandbox (usage-based, self-serve sandbox) behind a provider-neutral adapter interface + offline `MockGspAdapter`
 - `database/migrations/14_phase25_gsp_audit_and_tokens.sql`: creates `gsp_connections` (token status `active`/`revoked`/`expired`, Admin-only writes) and `app_log_gsp_call()` audit RPC (logs `request_id` + operation, never secrets)
-- `database/tests/20_phase25_gsp_test.sql`: 3 rolled-back checks for Admin-only `gsp_connections` and `audit_logs` hash chain
+- `database/tests/20_phase25_gsp_test.sql`: all 3 checks passing (Admin-only `gsp_connections` and `audit_logs` hash chain)
 - `backend/functions/gsp-proxy/index.ts`: server-side read-only Edge Function (`verify_gstin`, `fetch_gstr2b`, `fetch_filing_status`, `eway_bill_status`) with retries, `401` revoked-token handling, and audit logging
 - `services/reconciliation/gsp_adapter.py` & `test_gsp_integration.py`: `QuickoSandboxAdapter` + `MockGspAdapter` feeding Phase 23 reconciliation (3/3 pytest tests passing)
+
+## Phase 26 - Integration, evaluation and release (done)
+- `database/functions/08_phase26_gst_assistant_tools.sql`: adds `app_tool_gst_exposure()`, `app_tool_itc_at_risk()`, and `app_tool_expiring_eway_bills()` (`SECURITY INVOKER` -> RLS enforced)
+- `services/ai-service/guardrails.py`, `app.py`, `test_guardrails.py`: wired GST exposure, ITC at risk, and E-Way Bill tools into the Phase 19 assistant
+- `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
+- `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
+- Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
 
 ## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
@@ -109,12 +116,19 @@ Phase 2 completion:
 - `frontend/src/pages/EwayBillsPage.tsx`: `/eway-bills` tracking table, validity calculator, and expiry calendar view
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 25 - GSP sandbox integration (implemented, ready for SQL verification)
+## Phase 25 - GSP sandbox integration (done)
 - `docs/gsp_selection.md`: spike comparing Quicko GST API, Masters India, and ClearTax/IrisGST; selected Quicko Sandbox (usage-based, self-serve sandbox) behind a provider-neutral adapter interface + offline `MockGspAdapter`
 - `database/migrations/14_phase25_gsp_audit_and_tokens.sql`: creates `gsp_connections` (token status `active`/`revoked`/`expired`, Admin-only writes) and `app_log_gsp_call()` audit RPC (logs `request_id` + operation, never secrets)
-- `database/tests/20_phase25_gsp_test.sql`: 3 rolled-back checks for Admin-only `gsp_connections` and `audit_logs` hash chain
+- `database/tests/20_phase25_gsp_test.sql`: all 3 checks passing (Admin-only `gsp_connections` and `audit_logs` hash chain)
 - `backend/functions/gsp-proxy/index.ts`: server-side read-only Edge Function (`verify_gstin`, `fetch_gstr2b`, `fetch_filing_status`, `eway_bill_status`) with retries, `401` revoked-token handling, and audit logging
 - `services/reconciliation/gsp_adapter.py` & `test_gsp_integration.py`: `QuickoSandboxAdapter` + `MockGspAdapter` feeding Phase 23 reconciliation (3/3 pytest tests passing)
+
+## Phase 26 - Integration, evaluation and release (done)
+- `database/functions/08_phase26_gst_assistant_tools.sql`: adds `app_tool_gst_exposure()`, `app_tool_itc_at_risk()`, and `app_tool_expiring_eway_bills()` (`SECURITY INVOKER` -> RLS enforced)
+- `services/ai-service/guardrails.py`, `app.py`, `test_guardrails.py`: wired GST exposure, ITC at risk, and E-Way Bill tools into the Phase 19 assistant
+- `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
+- `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
+- Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
 - Next: run `npm run dev` in `frontend/` and verify each of the 12 test logins matches the SQL test visibility counts
 
 ## Phase 4 - Document management (implemented, ready for SQL & UI verification)
@@ -123,12 +137,19 @@ Phase 2 completion:
 - `frontend/src/pages/DocumentsPage.tsx`: downloads via short-lived (60s) signed URLs after verifying `app_can_download_document()`
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 25 - GSP sandbox integration (implemented, ready for SQL verification)
+## Phase 25 - GSP sandbox integration (done)
 - `docs/gsp_selection.md`: spike comparing Quicko GST API, Masters India, and ClearTax/IrisGST; selected Quicko Sandbox (usage-based, self-serve sandbox) behind a provider-neutral adapter interface + offline `MockGspAdapter`
 - `database/migrations/14_phase25_gsp_audit_and_tokens.sql`: creates `gsp_connections` (token status `active`/`revoked`/`expired`, Admin-only writes) and `app_log_gsp_call()` audit RPC (logs `request_id` + operation, never secrets)
-- `database/tests/20_phase25_gsp_test.sql`: 3 rolled-back checks for Admin-only `gsp_connections` and `audit_logs` hash chain
+- `database/tests/20_phase25_gsp_test.sql`: all 3 checks passing (Admin-only `gsp_connections` and `audit_logs` hash chain)
 - `backend/functions/gsp-proxy/index.ts`: server-side read-only Edge Function (`verify_gstin`, `fetch_gstr2b`, `fetch_filing_status`, `eway_bill_status`) with retries, `401` revoked-token handling, and audit logging
 - `services/reconciliation/gsp_adapter.py` & `test_gsp_integration.py`: `QuickoSandboxAdapter` + `MockGspAdapter` feeding Phase 23 reconciliation (3/3 pytest tests passing)
+
+## Phase 26 - Integration, evaluation and release (done)
+- `database/functions/08_phase26_gst_assistant_tools.sql`: adds `app_tool_gst_exposure()`, `app_tool_itc_at_risk()`, and `app_tool_expiring_eway_bills()` (`SECURITY INVOKER` -> RLS enforced)
+- `services/ai-service/guardrails.py`, `app.py`, `test_guardrails.py`: wired GST exposure, ITC at risk, and E-Way Bill tools into the Phase 19 assistant
+- `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
+- `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
+- Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
 
 ## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
@@ -142,12 +163,19 @@ Phase 2 completion:
 - `frontend/src/pages/EwayBillsPage.tsx`: `/eway-bills` tracking table, validity calculator, and expiry calendar view
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 25 - GSP sandbox integration (implemented, ready for SQL verification)
+## Phase 25 - GSP sandbox integration (done)
 - `docs/gsp_selection.md`: spike comparing Quicko GST API, Masters India, and ClearTax/IrisGST; selected Quicko Sandbox (usage-based, self-serve sandbox) behind a provider-neutral adapter interface + offline `MockGspAdapter`
 - `database/migrations/14_phase25_gsp_audit_and_tokens.sql`: creates `gsp_connections` (token status `active`/`revoked`/`expired`, Admin-only writes) and `app_log_gsp_call()` audit RPC (logs `request_id` + operation, never secrets)
-- `database/tests/20_phase25_gsp_test.sql`: 3 rolled-back checks for Admin-only `gsp_connections` and `audit_logs` hash chain
+- `database/tests/20_phase25_gsp_test.sql`: all 3 checks passing (Admin-only `gsp_connections` and `audit_logs` hash chain)
 - `backend/functions/gsp-proxy/index.ts`: server-side read-only Edge Function (`verify_gstin`, `fetch_gstr2b`, `fetch_filing_status`, `eway_bill_status`) with retries, `401` revoked-token handling, and audit logging
 - `services/reconciliation/gsp_adapter.py` & `test_gsp_integration.py`: `QuickoSandboxAdapter` + `MockGspAdapter` feeding Phase 23 reconciliation (3/3 pytest tests passing)
+
+## Phase 26 - Integration, evaluation and release (done)
+- `database/functions/08_phase26_gst_assistant_tools.sql`: adds `app_tool_gst_exposure()`, `app_tool_itc_at_risk()`, and `app_tool_expiring_eway_bills()` (`SECURITY INVOKER` -> RLS enforced)
+- `services/ai-service/guardrails.py`, `app.py`, `test_guardrails.py`: wired GST exposure, ITC at risk, and E-Way Bill tools into the Phase 19 assistant
+- `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
+- `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
+- Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
 
 ## Phase 5 - Processing engine and scheduling (done)
 - **Single source of truth for `expiry_date`**: `licenses.expiry_date` is authoritative for licenses (`trg_sync_license_expiry` syncs changes to `documents.expiry_date` and open `renewals.expiry_date`), `documents.expiry_date` for non-license renewable documents, and `gst_compliance.due_date` for GST returns
@@ -211,12 +239,19 @@ Phase 2 completion:
 - `database/tests/11_phase13_encrypted_docs_test.sql`: all 3 checks passing (5 encryption columns, `app_log_decrypt_attempt()`, and valid audit hash chain)
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 25 - GSP sandbox integration (implemented, ready for SQL verification)
+## Phase 25 - GSP sandbox integration (done)
 - `docs/gsp_selection.md`: spike comparing Quicko GST API, Masters India, and ClearTax/IrisGST; selected Quicko Sandbox (usage-based, self-serve sandbox) behind a provider-neutral adapter interface + offline `MockGspAdapter`
 - `database/migrations/14_phase25_gsp_audit_and_tokens.sql`: creates `gsp_connections` (token status `active`/`revoked`/`expired`, Admin-only writes) and `app_log_gsp_call()` audit RPC (logs `request_id` + operation, never secrets)
-- `database/tests/20_phase25_gsp_test.sql`: 3 rolled-back checks for Admin-only `gsp_connections` and `audit_logs` hash chain
+- `database/tests/20_phase25_gsp_test.sql`: all 3 checks passing (Admin-only `gsp_connections` and `audit_logs` hash chain)
 - `backend/functions/gsp-proxy/index.ts`: server-side read-only Edge Function (`verify_gstin`, `fetch_gstr2b`, `fetch_filing_status`, `eway_bill_status`) with retries, `401` revoked-token handling, and audit logging
 - `services/reconciliation/gsp_adapter.py` & `test_gsp_integration.py`: `QuickoSandboxAdapter` + `MockGspAdapter` feeding Phase 23 reconciliation (3/3 pytest tests passing)
+
+## Phase 26 - Integration, evaluation and release (done)
+- `database/functions/08_phase26_gst_assistant_tools.sql`: adds `app_tool_gst_exposure()`, `app_tool_itc_at_risk()`, and `app_tool_expiring_eway_bills()` (`SECURITY INVOKER` -> RLS enforced)
+- `services/ai-service/guardrails.py`, `app.py`, `test_guardrails.py`: wired GST exposure, ITC at risk, and E-Way Bill tools into the Phase 19 assistant
+- `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
+- `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
+- Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
 
 ## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
@@ -230,12 +265,19 @@ Phase 2 completion:
 - `frontend/src/pages/EwayBillsPage.tsx`: `/eway-bills` tracking table, validity calculator, and expiry calendar view
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 25 - GSP sandbox integration (implemented, ready for SQL verification)
+## Phase 25 - GSP sandbox integration (done)
 - `docs/gsp_selection.md`: spike comparing Quicko GST API, Masters India, and ClearTax/IrisGST; selected Quicko Sandbox (usage-based, self-serve sandbox) behind a provider-neutral adapter interface + offline `MockGspAdapter`
 - `database/migrations/14_phase25_gsp_audit_and_tokens.sql`: creates `gsp_connections` (token status `active`/`revoked`/`expired`, Admin-only writes) and `app_log_gsp_call()` audit RPC (logs `request_id` + operation, never secrets)
-- `database/tests/20_phase25_gsp_test.sql`: 3 rolled-back checks for Admin-only `gsp_connections` and `audit_logs` hash chain
+- `database/tests/20_phase25_gsp_test.sql`: all 3 checks passing (Admin-only `gsp_connections` and `audit_logs` hash chain)
 - `backend/functions/gsp-proxy/index.ts`: server-side read-only Edge Function (`verify_gstin`, `fetch_gstr2b`, `fetch_filing_status`, `eway_bill_status`) with retries, `401` revoked-token handling, and audit logging
 - `services/reconciliation/gsp_adapter.py` & `test_gsp_integration.py`: `QuickoSandboxAdapter` + `MockGspAdapter` feeding Phase 23 reconciliation (3/3 pytest tests passing)
+
+## Phase 26 - Integration, evaluation and release (done)
+- `database/functions/08_phase26_gst_assistant_tools.sql`: adds `app_tool_gst_exposure()`, `app_tool_itc_at_risk()`, and `app_tool_expiring_eway_bills()` (`SECURITY INVOKER` -> RLS enforced)
+- `services/ai-service/guardrails.py`, `app.py`, `test_guardrails.py`: wired GST exposure, ITC at risk, and E-Way Bill tools into the Phase 19 assistant
+- `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
+- `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
+- Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
 
 ## Phase 14 - Scale and attack evaluation (done)
 - `research/phase14/generate_synthetic_dataset.py`: generates 100k–1M synthetic documents on `D:\Downloads\gst_synthetic_100k.csv`
@@ -300,12 +342,19 @@ Phase 2 completion:
 - `frontend/src/pages/DashboardPage.tsx` & `GstRecordsPage.tsx`: Overdue GST Exposure (Estimate) card + step-by-step exposure & rule-version explanation panel
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 25 - GSP sandbox integration (implemented, ready for SQL verification)
+## Phase 25 - GSP sandbox integration (done)
 - `docs/gsp_selection.md`: spike comparing Quicko GST API, Masters India, and ClearTax/IrisGST; selected Quicko Sandbox (usage-based, self-serve sandbox) behind a provider-neutral adapter interface + offline `MockGspAdapter`
 - `database/migrations/14_phase25_gsp_audit_and_tokens.sql`: creates `gsp_connections` (token status `active`/`revoked`/`expired`, Admin-only writes) and `app_log_gsp_call()` audit RPC (logs `request_id` + operation, never secrets)
-- `database/tests/20_phase25_gsp_test.sql`: 3 rolled-back checks for Admin-only `gsp_connections` and `audit_logs` hash chain
+- `database/tests/20_phase25_gsp_test.sql`: all 3 checks passing (Admin-only `gsp_connections` and `audit_logs` hash chain)
 - `backend/functions/gsp-proxy/index.ts`: server-side read-only Edge Function (`verify_gstin`, `fetch_gstr2b`, `fetch_filing_status`, `eway_bill_status`) with retries, `401` revoked-token handling, and audit logging
 - `services/reconciliation/gsp_adapter.py` & `test_gsp_integration.py`: `QuickoSandboxAdapter` + `MockGspAdapter` feeding Phase 23 reconciliation (3/3 pytest tests passing)
+
+## Phase 26 - Integration, evaluation and release (done)
+- `database/functions/08_phase26_gst_assistant_tools.sql`: adds `app_tool_gst_exposure()`, `app_tool_itc_at_risk()`, and `app_tool_expiring_eway_bills()` (`SECURITY INVOKER` -> RLS enforced)
+- `services/ai-service/guardrails.py`, `app.py`, `test_guardrails.py`: wired GST exposure, ITC at risk, and E-Way Bill tools into the Phase 19 assistant
+- `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
+- `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
+- Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
 
 ## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
@@ -319,20 +368,34 @@ Phase 2 completion:
 - `frontend/src/pages/EwayBillsPage.tsx`: `/eway-bills` tracking table, validity calculator, and expiry calendar view
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 25 - GSP sandbox integration (implemented, ready for SQL verification)
+## Phase 25 - GSP sandbox integration (done)
 - `docs/gsp_selection.md`: spike comparing Quicko GST API, Masters India, and ClearTax/IrisGST; selected Quicko Sandbox (usage-based, self-serve sandbox) behind a provider-neutral adapter interface + offline `MockGspAdapter`
 - `database/migrations/14_phase25_gsp_audit_and_tokens.sql`: creates `gsp_connections` (token status `active`/`revoked`/`expired`, Admin-only writes) and `app_log_gsp_call()` audit RPC (logs `request_id` + operation, never secrets)
-- `database/tests/20_phase25_gsp_test.sql`: 3 rolled-back checks for Admin-only `gsp_connections` and `audit_logs` hash chain
+- `database/tests/20_phase25_gsp_test.sql`: all 3 checks passing (Admin-only `gsp_connections` and `audit_logs` hash chain)
 - `backend/functions/gsp-proxy/index.ts`: server-side read-only Edge Function (`verify_gstin`, `fetch_gstr2b`, `fetch_filing_status`, `eway_bill_status`) with retries, `401` revoked-token handling, and audit logging
 - `services/reconciliation/gsp_adapter.py` & `test_gsp_integration.py`: `QuickoSandboxAdapter` + `MockGspAdapter` feeding Phase 23 reconciliation (3/3 pytest tests passing)
+
+## Phase 26 - Integration, evaluation and release (done)
+- `database/functions/08_phase26_gst_assistant_tools.sql`: adds `app_tool_gst_exposure()`, `app_tool_itc_at_risk()`, and `app_tool_expiring_eway_bills()` (`SECURITY INVOKER` -> RLS enforced)
+- `services/ai-service/guardrails.py`, `app.py`, `test_guardrails.py`: wired GST exposure, ITC at risk, and E-Way Bill tools into the Phase 19 assistant
+- `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
+- `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
+- Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 25 - GSP sandbox integration (implemented, ready for SQL verification)
+## Phase 25 - GSP sandbox integration (done)
 - `docs/gsp_selection.md`: spike comparing Quicko GST API, Masters India, and ClearTax/IrisGST; selected Quicko Sandbox (usage-based, self-serve sandbox) behind a provider-neutral adapter interface + offline `MockGspAdapter`
 - `database/migrations/14_phase25_gsp_audit_and_tokens.sql`: creates `gsp_connections` (token status `active`/`revoked`/`expired`, Admin-only writes) and `app_log_gsp_call()` audit RPC (logs `request_id` + operation, never secrets)
-- `database/tests/20_phase25_gsp_test.sql`: 3 rolled-back checks for Admin-only `gsp_connections` and `audit_logs` hash chain
+- `database/tests/20_phase25_gsp_test.sql`: all 3 checks passing (Admin-only `gsp_connections` and `audit_logs` hash chain)
 - `backend/functions/gsp-proxy/index.ts`: server-side read-only Edge Function (`verify_gstin`, `fetch_gstr2b`, `fetch_filing_status`, `eway_bill_status`) with retries, `401` revoked-token handling, and audit logging
 - `services/reconciliation/gsp_adapter.py` & `test_gsp_integration.py`: `QuickoSandboxAdapter` + `MockGspAdapter` feeding Phase 23 reconciliation (3/3 pytest tests passing)
+
+## Phase 26 - Integration, evaluation and release (done)
+- `database/functions/08_phase26_gst_assistant_tools.sql`: adds `app_tool_gst_exposure()`, `app_tool_itc_at_risk()`, and `app_tool_expiring_eway_bills()` (`SECURITY INVOKER` -> RLS enforced)
+- `services/ai-service/guardrails.py`, `app.py`, `test_guardrails.py`: wired GST exposure, ITC at risk, and E-Way Bill tools into the Phase 19 assistant
+- `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
+- `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
+- Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
 
 ## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
@@ -346,23 +409,37 @@ Phase 2 completion:
 - `frontend/src/pages/EwayBillsPage.tsx`: `/eway-bills` tracking table, validity calculator, and expiry calendar view
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 25 - GSP sandbox integration (implemented, ready for SQL verification)
+## Phase 25 - GSP sandbox integration (done)
 - `docs/gsp_selection.md`: spike comparing Quicko GST API, Masters India, and ClearTax/IrisGST; selected Quicko Sandbox (usage-based, self-serve sandbox) behind a provider-neutral adapter interface + offline `MockGspAdapter`
 - `database/migrations/14_phase25_gsp_audit_and_tokens.sql`: creates `gsp_connections` (token status `active`/`revoked`/`expired`, Admin-only writes) and `app_log_gsp_call()` audit RPC (logs `request_id` + operation, never secrets)
-- `database/tests/20_phase25_gsp_test.sql`: 3 rolled-back checks for Admin-only `gsp_connections` and `audit_logs` hash chain
+- `database/tests/20_phase25_gsp_test.sql`: all 3 checks passing (Admin-only `gsp_connections` and `audit_logs` hash chain)
 - `backend/functions/gsp-proxy/index.ts`: server-side read-only Edge Function (`verify_gstin`, `fetch_gstr2b`, `fetch_filing_status`, `eway_bill_status`) with retries, `401` revoked-token handling, and audit logging
 - `services/reconciliation/gsp_adapter.py` & `test_gsp_integration.py`: `QuickoSandboxAdapter` + `MockGspAdapter` feeding Phase 23 reconciliation (3/3 pytest tests passing)
+
+## Phase 26 - Integration, evaluation and release (done)
+- `database/functions/08_phase26_gst_assistant_tools.sql`: adds `app_tool_gst_exposure()`, `app_tool_itc_at_risk()`, and `app_tool_expiring_eway_bills()` (`SECURITY INVOKER` -> RLS enforced)
+- `services/ai-service/guardrails.py`, `app.py`, `test_guardrails.py`: wired GST exposure, ITC at risk, and E-Way Bill tools into the Phase 19 assistant
+- `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
+- `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
+- Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
 - `scripts/backup_to_d.ps1`: PowerShell backup script archiving `database/` and `docs/` (plus `pg_dump` when configured) to `D:\Backups\gst-compliance` with 30-day retention
 - `.github/workflows/ci.yml`: GitHub Actions CI running `frontend-build`, `research-checks`, and `sql-tests` (when `SUPABASE_DB_URL` secret is set)
 - `docs/deployment_and_dpdp.md`: documents `dev`/`staging`/`production` separation, DPDP retention/erasure, key rotation, and production test-data cleanup checklist
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 25 - GSP sandbox integration (implemented, ready for SQL verification)
+## Phase 25 - GSP sandbox integration (done)
 - `docs/gsp_selection.md`: spike comparing Quicko GST API, Masters India, and ClearTax/IrisGST; selected Quicko Sandbox (usage-based, self-serve sandbox) behind a provider-neutral adapter interface + offline `MockGspAdapter`
 - `database/migrations/14_phase25_gsp_audit_and_tokens.sql`: creates `gsp_connections` (token status `active`/`revoked`/`expired`, Admin-only writes) and `app_log_gsp_call()` audit RPC (logs `request_id` + operation, never secrets)
-- `database/tests/20_phase25_gsp_test.sql`: 3 rolled-back checks for Admin-only `gsp_connections` and `audit_logs` hash chain
+- `database/tests/20_phase25_gsp_test.sql`: all 3 checks passing (Admin-only `gsp_connections` and `audit_logs` hash chain)
 - `backend/functions/gsp-proxy/index.ts`: server-side read-only Edge Function (`verify_gstin`, `fetch_gstr2b`, `fetch_filing_status`, `eway_bill_status`) with retries, `401` revoked-token handling, and audit logging
 - `services/reconciliation/gsp_adapter.py` & `test_gsp_integration.py`: `QuickoSandboxAdapter` + `MockGspAdapter` feeding Phase 23 reconciliation (3/3 pytest tests passing)
+
+## Phase 26 - Integration, evaluation and release (done)
+- `database/functions/08_phase26_gst_assistant_tools.sql`: adds `app_tool_gst_exposure()`, `app_tool_itc_at_risk()`, and `app_tool_expiring_eway_bills()` (`SECURITY INVOKER` -> RLS enforced)
+- `services/ai-service/guardrails.py`, `app.py`, `test_guardrails.py`: wired GST exposure, ITC at risk, and E-Way Bill tools into the Phase 19 assistant
+- `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
+- `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
+- Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
 
 ## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
@@ -376,9 +453,16 @@ Phase 2 completion:
 - `frontend/src/pages/EwayBillsPage.tsx`: `/eway-bills` tracking table, validity calculator, and expiry calendar view
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
-## Phase 25 - GSP sandbox integration (implemented, ready for SQL verification)
+## Phase 25 - GSP sandbox integration (done)
 - `docs/gsp_selection.md`: spike comparing Quicko GST API, Masters India, and ClearTax/IrisGST; selected Quicko Sandbox (usage-based, self-serve sandbox) behind a provider-neutral adapter interface + offline `MockGspAdapter`
 - `database/migrations/14_phase25_gsp_audit_and_tokens.sql`: creates `gsp_connections` (token status `active`/`revoked`/`expired`, Admin-only writes) and `app_log_gsp_call()` audit RPC (logs `request_id` + operation, never secrets)
-- `database/tests/20_phase25_gsp_test.sql`: 3 rolled-back checks for Admin-only `gsp_connections` and `audit_logs` hash chain
+- `database/tests/20_phase25_gsp_test.sql`: all 3 checks passing (Admin-only `gsp_connections` and `audit_logs` hash chain)
 - `backend/functions/gsp-proxy/index.ts`: server-side read-only Edge Function (`verify_gstin`, `fetch_gstr2b`, `fetch_filing_status`, `eway_bill_status`) with retries, `401` revoked-token handling, and audit logging
 - `services/reconciliation/gsp_adapter.py` & `test_gsp_integration.py`: `QuickoSandboxAdapter` + `MockGspAdapter` feeding Phase 23 reconciliation (3/3 pytest tests passing)
+
+## Phase 26 - Integration, evaluation and release (done)
+- `database/functions/08_phase26_gst_assistant_tools.sql`: adds `app_tool_gst_exposure()`, `app_tool_itc_at_risk()`, and `app_tool_expiring_eway_bills()` (`SECURITY INVOKER` -> RLS enforced)
+- `services/ai-service/guardrails.py`, `app.py`, `test_guardrails.py`: wired GST exposure, ITC at risk, and E-Way Bill tools into the Phase 19 assistant
+- `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
+- `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
+- Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`

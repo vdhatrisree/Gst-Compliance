@@ -17,6 +17,6 @@
 - **GST Field Extraction Accuracy (105 PDFs)**: **100.0%**
 
 ## 3. CPU-Only Performance & Memory
-- **In-memory retrieval + guardrail avg latency**: `0.546 ms`
-- **Python evaluation process RSS memory**: `45.05 MB`
+- **In-memory retrieval + guardrail avg latency**: `0.552 ms`
+- **Python evaluation process RSS memory**: `45.3 MB`
 - **Ollama CPU benchmarks**: `nomic-embed-text` `1992.69 ms` (cold), `qwen3:4b-instruct` `9.32 tok/s`, `qwen2.5:3b` `13.29 tok/s`

@@ -16,7 +16,7 @@ import json
 from fastapi.testclient import TestClient
 
 from app import app, rate_limiter
-from guardrails import compute_gst_penalty, validate_assistant_output
+from guardrails import compute_gst_penalty, select_tool_for_question, validate_assistant_output
 
 
 def _make_jwt(claims: dict, secret: str = "test-secret") -> str:
@@ -93,3 +93,9 @@ def test_deterministic_penalty_and_output_redaction():
     assert "DTEST002" in cleaned
     assert len(viols) == 2
 
+
+
+def test_phase26_gst_tool_routing():
+    assert select_tool_for_question("What is my ITC at risk from 2B?") == ("itc_at_risk", {})
+    assert select_tool_for_question("Any e-way bills expiring in transit?") == ("expiring_eway_bills", {"hours": 24})
+    assert select_tool_for_question("Show estimated late fee exposure") == ("gst_exposure", {})

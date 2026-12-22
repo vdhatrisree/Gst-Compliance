@@ -62,3 +62,4 @@ revoke all on function public.app_log_gsp_call(text, text, text, text, text) fro
 grant execute on function public.app_log_gsp_call(text, text, text, text, text) to authenticated, service_role;
 
 commit;
+

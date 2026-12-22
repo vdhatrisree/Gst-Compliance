@@ -15,3 +15,4 @@
 - **Offline & CI Adapter**: **MockGspAdapter** replaying recorded JSON fixtures so all tests and demos run deterministically without network calls or production credentials.
 - **Scope**: Read-only operations only (`verify_gstin`, `fetch_gstr2b`, `fetch_filing_status`, `eway_bill_status`). Return filing (`GSTR-1`/`GSTR-3B` upload/submit) is out of scope.
 - **Portal Token Revocation**: Because taxpayers can view API token activity and revoke active tokens on the GST portal, any HTTP `401` / `TOKEN_REVOKED` response marks the connection `revoked` in `public.gsp_connections` and surfaces a clear re-authentication prompt without crashing or leaking secrets.
+

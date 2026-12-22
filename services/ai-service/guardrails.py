@@ -16,6 +16,9 @@ ALLOWED_TOOLS = {
     "overdue_filings",
     "tax_totals",
     "renewal_status",
+    "gst_exposure",
+    "itc_at_risk",
+    "expiring_eway_bills",
 }
 
 ORG_ID_PATTERN = re.compile(r"\bORG\d{3,}\b", re.IGNORECASE)
@@ -90,9 +93,15 @@ def validate_tool_call(
 
 def select_tool_for_question(question: str) -> tuple[str, dict[str, Any]] | None:
     q = question.lower()
+    if any(k in q for k in ("eway", "e-way", "transit")):
+        return ("expiring_eway_bills", {"hours": 24})
+    if any(k in q for k in ("itc at risk", "2b", "reconcil", "mismatch")):
+        return ("itc_at_risk", {})
+    if any(k in q for k in ("exposure", "late fee", "interest", "penalty", "fine")):
+        return ("gst_exposure", {})
     if any(k in q for k in ("expir", "due soon", "upcoming")):
         return ("upcoming_expiries", {"days": 60})
-    if any(k in q for k in ("overdue", "late", "penalty", "fine")):
+    if any(k in q for k in ("overdue", "late")):
         return ("overdue_filings", {})
     if any(k in q for k in ("tax total", "cgst", "sgst", "igst", "total tax")):
         return ("tax_totals", {})

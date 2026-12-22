@@ -12,6 +12,9 @@ interface Counts {
   unreadNotifications: number;
   auditLogs: number | null;
   estimatedExposure: number;
+  itcAtRisk: number;
+  upcomingReturns: number;
+  expiringEwbs: number;
 }
 
 export function DashboardPage() {
@@ -24,7 +27,7 @@ export function DashboardPage() {
     let active = true;
 
     async function fetchCounts() {
-      const [docs, lics, gst, rens, notifs, unread, audits, exp] = await Promise.all([
+      const [docs, lics, gst, rens, notifs, unread, audits, exp, recon, upcomingGst, ewbAlerts] = await Promise.all([
         supabase.from('documents').select('document_id', { count: 'exact', head: true }),
         supabase.from('licenses').select('license_id', { count: 'exact', head: true }),
         supabase.from('gst_compliance').select('gst_record_id', { count: 'exact', head: true }),
@@ -37,6 +40,16 @@ export function DashboardPage() {
           .is('read_at', null),
         supabase.from('audit_logs').select('log_id', { count: 'exact', head: true }),
         supabase.from('v_gst_exposure').select('exposure'),
+        supabase
+          .from('reconciliation_runs')
+          .select('itc_at_risk')
+          .order('created_at', { ascending: false })
+          .limit(1),
+        supabase
+          .from('gst_compliance')
+          .select('gst_record_id', { count: 'exact', head: true })
+          .eq('filing_status', 'Pending'),
+        supabase.rpc('app_check_eway_alerts', { p_warn_hours: 24 }),
       ]);
 
       if (!active) return;
@@ -50,6 +63,7 @@ export function DashboardPage() {
         (sum, row) => sum + Number(row.exposure?.total_exposure ?? 0),
         0
       );
+      const latestItcRisk = Number((recon.data?.[0] as { itc_at_risk?: number } | undefined)?.itc_at_risk ?? 0);
 
       setCounts({
         documents: docs.count ?? 0,
@@ -60,6 +74,9 @@ export function DashboardPage() {
         unreadNotifications: unread.count ?? 0,
         auditLogs: audits.error ? null : (audits.count ?? 0),
         estimatedExposure: Math.round(totalExp * 100) / 100,
+        itcAtRisk: latestItcRisk,
+        upcomingReturns: upcomingGst.count ?? 0,
+        expiringEwbs: Array.isArray(ewbAlerts.data) ? ewbAlerts.data.length : 0,
       });
     }
 
@@ -120,6 +137,20 @@ export function DashboardPage() {
           <div className="stat-value">
             {counts ? `₹${counts.estimatedExposure.toLocaleString('en-IN')}` : '—'}
           </div>
+        </Link>
+        <Link to="/reconciliation" className="stat-card">
+          <div className="stat-label">ITC at Risk (2B vs 3B)</div>
+          <div className="stat-value">
+            {counts ? `₹${counts.itcAtRisk.toLocaleString('en-IN')}` : '—'}
+          </div>
+        </Link>
+        <Link to="/gst-records" className="stat-card">
+          <div className="stat-label">Pending / Upcoming Returns</div>
+          <div className="stat-value">{counts ? counts.upcomingReturns : '—'}</div>
+        </Link>
+        <Link to="/eway-bills" className="stat-card">
+          <div className="stat-label">Expiring E-Way Bills (24h)</div>
+          <div className="stat-value">{counts ? counts.expiringEwbs : '—'}</div>
         </Link>
       </div>
 

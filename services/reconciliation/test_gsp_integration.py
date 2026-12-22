@@ -85,3 +85,4 @@ def test_quicko_sandbox_retries_and_revoked_token():
     serialized = json.dumps(adapter.audit_events)
     assert "SECRET_API_KEY" not in serialized
     assert "SECRET_TOKEN" not in serialized
+

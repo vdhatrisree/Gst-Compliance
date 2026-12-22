@@ -17,6 +17,8 @@ flowchart LR
     U -->|"/extract-gst, /rag/query, /assistant/chat"| AI["services/ai-service (FastAPI + Guardrails)"]
     AI -->|"Local CPU Inference + Embeddings"| Ollama["Ollama (qwen3:4b-instruct / nomic-embed-text)"]
     AI -->|"RLS Pre/Post-Filter (app_rag_search)"| PG
+    PG -->|"Versioned Rules + Calculators"| Rules["gst_rules + Rule 88B / E-Way / 2B-3B"]
+    Edge["Edge Function: gsp-proxy"] -->|"Read-Only Sandbox / Mock"| GSP["GSP Adapter (Quicko / Mock)"]
 ```
 
 ## 2. Context-Aware ABAC with SMT-Verified Policies
@@ -57,3 +59,9 @@ Full reproducible results are in [phase20_ai_evaluation.md](file:///d:/Projects/
 - **Quality Tests**: **`100.0%`** retrieval hit rate and **`100.0%`** citation correctness across `55` known-answer questions (`0.626 ms` avg in-memory retrieval); **`100.0%`** field-level GST extraction accuracy across `105` synthetic PDFs (clean, messy, rotated).
 - **CPU Performance & Memory**: Python evaluation process RSS **`45.16 MB`**; `nomic-embed-text` (`768`-dim) `1992.69 ms` cold; `qwen3:4b-instruct` `9.32 tok/s`; `qwen2.5:3b` `13.29 tok/s`.
 - **Privacy & DPDP Act Alignment**: All LLM inference and embedding generation run locally via Ollama (no third-party cloud AI APIs receive taxpayer PDFs). `Confidential` and CP-ABE-encrypted documents are never persisted in `ai_chunks`. `app_log_ai_query()` records only the SHA-256 `question_hash`, `retrieved_doc_ids`, and `decision` in `audit_logs`—plaintext questions and answers are not logged.
+
+## 7. GST Rules Engine, Calculators, Reconciliation & E-Way Bills (Phases 21–26)
+- **GSTIN Checksum & Versioned Rules** ([10_phase21_gst_rules_and_state_codes.sql](file:///d:/Projects/gst-compliance/database/migrations/10_phase21_gst_rules_and_state_codes.sql), [gstin.ts](file:///d:/Projects/gst-compliance/frontend/src/lib/gstin.ts)): Base-36 checksum + state-code validation in both SQL and TypeScript (`9/9` SQL checks + TS vector suite passing).
+- **Late Fee & Rule 88B Interest** ([17_phase22_late_fee_interest_test.sql](file:///d:/Projects/gst-compliance/database/tests/17_phase22_late_fee_interest_test.sql)): Matched all worked examples to the paisa (`1183.56` Rule 88B post-2026 vs `1479.45` pre-2026, `500.00` nil cap, `2000.00` slab cap, `986.30` excess ITC interest).
+- **GSTR-2B vs GSTR-3B Reconciliation** ([test_reconciler.py](file:///d:/Projects/gst-compliance/services/reconciliation/test_reconciler.py)): **`100%` precision and `100%` recall** on planted mismatches across all 6 categories (`matched`, `amount_mismatch`, `in_2b_only`, `in_books_only`, `duplicate`, `wrong_period`), with IMS draft-change warnings and Sec 16(4) time-limit checks.
+- **E-Way Bill Validity & GSP Sandbox** ([19_phase24_eway_bills_test.sql](file:///d:/Projects/gst-compliance/database/tests/19_phase24_eway_bills_test.sql), [test_gsp_integration.py](file:///d:/Projects/gst-compliance/services/reconciliation/test_gsp_integration.py)): `180/350/620 km` = `1/2/4 days`, `45 km` ODC = `3 days`, `3/3` GSP adapter & offline reconciliation tests passing. See [gst_rules_register.md](file:///d:/Projects/gst-compliance/docs/gst_rules_register.md) for the full rules register and limitations.

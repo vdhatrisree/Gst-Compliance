@@ -470,6 +470,21 @@ def assistant_chat(
                         "FROM public.app_tool_tax_totals(%s)",
                         (clean_args["financial_year"],),
                     )
+                elif tool_name == "gst_exposure":
+                    cur.execute(
+                        "SELECT gst_record_id, document_id, return_type, tax_period, due_date::text, total_tax::float, total_exposure::float, is_estimate "
+                        "FROM public.app_tool_gst_exposure()"
+                    )
+                elif tool_name == "itc_at_risk":
+                    cur.execute(
+                        "SELECT run_id, tax_period, total_2b_eligible_itc::float, total_3b_claimed_itc::float, itc_at_risk::float, summary_counts "
+                        "FROM public.app_tool_itc_at_risk()"
+                    )
+                elif tool_name == "expiring_eway_bills":
+                    cur.execute(
+                        "SELECT eway_bill_id, ewb_number, alert_type, valid_until::text, hours_left::float "
+                        "FROM public.app_tool_expiring_eway_bills(24)"
+                    )
                 else:
                     cur.execute(
                         "SELECT renewal_id, document_id, document_name, compliance_type, expiry_date::text, approval_status, renewal_status, escalation_level "

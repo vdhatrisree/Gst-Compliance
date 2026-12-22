@@ -30,11 +30,11 @@
     "questions_tested": 55,
     "retrieval_hit_rate_pct": 100.0,
     "citation_correctness_pct": 100.0,
-    "avg_retrieval_ms": 0.546,
+    "avg_retrieval_ms": 0.552,
     "extraction_field_accuracy_pct": 100.0
   },
   "performance": {
-    "python_process_rss_mb": 45.05,
+    "python_process_rss_mb": 45.3,
     "ollama_cpu_benchmark": {
       "embedding": {
         "model": "nomic-embed-text",

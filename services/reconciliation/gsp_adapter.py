@@ -187,3 +187,4 @@ class QuickoSandboxAdapter(GspAdapter):
 
     def eway_bill_status(self, ewb_number: str) -> dict[str, Any]:
         return self._call("eway_bill_status", "/ewb/status", {"ewbNo": ewb_number})
+
