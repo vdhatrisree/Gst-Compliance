@@ -9,3 +9,4 @@ where role = 'Auditor'
   and decision = 'Allow';
 
 commit;
+

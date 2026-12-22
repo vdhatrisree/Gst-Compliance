@@ -142,6 +142,14 @@ Phase 2 completion:
 - `database/migrations/06_phase11_auditor_policy_fix.sql`: removes `Auditor` `Allow` rules for `UPLOAD`, `APPROVE`, and `DELETE` in `access_policies` to resolve the Auditor least-privilege finding
 - `docs/policy_verification_report.md` & `docs/policy_verification_report.json`: generated report showing all 4 Z3 properties `PROVED` on the cleaned ruleset
 - `.github/workflows/ci.yml`: added `policy-verifier` job running `--strict` (fails CI on any violated Z3 property or differential disagreement)
+
+## Phase 12 - Hybrid CP-ABE core (done)
+- Library spike: `rabe` has no PyPI wheel and `cargo`/`rustc` are not installed; chose pairing-based BSW07 over `py_ecc.optimized_bn128` + `cryptography` AES-GCM in `.venv` on `D:` (no WSL2/native build friction, genuine bilinear pairing collusion resistance)
+- `services/abe-service/cpabe_bsw07.py`: BSW07 pairing-based `setup`, `keygen` (AES-GCM wrapped with per-attribute epochs), `compile_policy`, `encrypt_dek`, `decrypt_dek`, and `bump_epoch` revocation
+- `services/abe-service/app.py`: local FastAPI service (`/health`, `/setup`, `/compile-policy`, `/keygen` with Supabase JWT + `public.users` attribute lookup, `/encrypt`, `/decrypt`, `/rotate-epoch`)
+- `services/abe-service/test_abe_service.py`: all 5 pytest tests passing (matching attributes, wrong attributes blocked, 2-user collusion test blocked, epoch revocation + re-keying, FastAPI endpoints)
+- `services/abe-service/benchmark_abe.py` & `abe_benchmark_results.json`: recorded encrypt/decrypt scaling from 2 to 10 attributes
+- `docs/cpabe_trust_model.md`: documents library spike, DB-leak vs authority-compromise trust model, and scaling benchmark
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 - `scripts/backup_to_d.ps1`: PowerShell backup script archiving `database/` and `docs/` (plus `pg_dump` when configured) to `D:\Backups\gst-compliance` with 30-day retention
 - `.github/workflows/ci.yml`: GitHub Actions CI running `frontend-build`, `research-checks`, and `sql-tests` (when `SUPABASE_DB_URL` secret is set)

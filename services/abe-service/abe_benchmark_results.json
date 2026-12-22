@@ -1,0 +1,27 @@
+[
+  {
+    "attributes": 2,
+    "encrypt_ms": 211.65,
+    "decrypt_ms": 1398.93
+  },
+  {
+    "attributes": 4,
+    "encrypt_ms": 270.76,
+    "decrypt_ms": 2665.56
+  },
+  {
+    "attributes": 6,
+    "encrypt_ms": 462.02,
+    "decrypt_ms": 3761.72
+  },
+  {
+    "attributes": 8,
+    "encrypt_ms": 521.45,
+    "decrypt_ms": 4565.19
+  },
+  {
+    "attributes": 10,
+    "encrypt_ms": 648.79,
+    "decrypt_ms": 7927.47
+  }
+]
