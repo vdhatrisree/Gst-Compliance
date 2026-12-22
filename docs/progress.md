@@ -181,24 +181,24 @@ Phase 2 completion:
 - Pulled `nomic-embed-text` via Ollama and benchmarked CPU speeds (`services/ai-service/benchmark_ollama.py` -> `docs/ai_model_selection.md`): default `qwen3:4b-instruct` (`9.32 tok/s`), fallback `qwen2.5:3b` (`13.29 tok/s`), embeddings `nomic-embed-text` (`768`-dim)
 - `docs/ai_index_policy.md`: documents the persistent index exclusion of `Confidential`/CP-ABE documents and the AI threat model (prompt injection, retrieved-context leakage, log/cache leakage, DoS)
 
-## Phase 17 - Document ingestion and GST field extraction (implemented, ready for SQL verification)
+## Phase 17 - Document ingestion and GST field extraction (done)
 - `database/migrations/09_phase17_extraction_results.sql`: creates `extraction_results` (with RLS) and `app_confirm_extraction()` RPC requiring `UPLOAD` permission before writing confirmed values to `gst_compliance`
-- `database/tests/13_phase17_extraction_results_test.sql`: rolled-back SQL test verifying `Auditor` is blocked and `Accountant` can confirm extractions into `gst_compliance`
+- `database/tests/13_phase17_extraction_results_test.sql`: all 2 checks passing (`Auditor` blocked and `Accountant` confirms extractions into `gst_compliance`)
 - `services/ai-service/gst_extractor.py`: PyMuPDF + Tesseract OCR text extraction, Ollama JSON extraction + regex fallback, and strict code-level validation (GSTIN length/format/mod-36 checksum, `CGST + SGST + IGST == total_tax`, filing date, plausible tax period)
 - `services/ai-service/eval_gst_extraction.py` & `docs/phase17_extraction_accuracy.md`: generated 105 synthetic GST PDFs (clean, messy, rotated) on `D:\Downloads\gst_eval_pdfs` and measured **100.0%** field-level accuracy (`105/105` zero validation flags)
 - `frontend/src/pages/ExtractionsPage.tsx`: human-in-the-loop review screen (`/extractions`) to inspect, edit, confirm, or reject extracted fields
 - Verified `pytest -v` (4/4 passed) and `npm run build` (`tsc && vite build`) passed
 
-## Phase 18 - Access-controlled retrieval (RAG) (implemented, ready for SQL verification)
+## Phase 18 - Access-controlled retrieval (RAG) (done)
 - `database/functions/06_phase18_rag_and_audit.sql`: defense-in-depth `app_rag_search()` (`SECURITY INVOKER` RLS pre-filter + `app_decide()` post-filter), `app_log_ai_query()` (logs `question_hash`, retrieved `document_ids`, and `decision` to `audit_logs` without plaintext answers), and nullable `audit_logs.document_id` for 0-source AI queries
-- `database/tests/14_phase18_rag_test.sql`: rolled-back SQL test verifying `ORG088` gets 0 authorized sources, `ORG001` Admin gets cited chunk, and both audit chains remain valid
+- `database/tests/14_phase18_rag_test.sql`: all 7 checks passing (`ORG088` gets 0 authorized sources, `ORG001` Admin gets cited chunk, and both audit chains remain valid)
 - `services/ai-service/rag.py`, `app.py`, `test_rag.py`: page-aware chunking, Ollama embeddings, `/rag/index` (enforcing Index Policy), `/rag/query` (citations + no-guess fallback + audit logging), and `/session/analyze` (in-memory Confidential mode)
 - `frontend/src/pages/AiAssistantPage.tsx` & `vite.config.ts`: `/assistant` page with RAG & Confidential On-Demand modes + `/ai-api` proxy
 - Verified `pytest -v` (5/5 passed) and `npm run build` (`tsc && vite build`) passed
 
-## Phase 19 - Compliance assistant features and guardrails (implemented, ready for SQL verification)
+## Phase 19 - Compliance assistant features and guardrails (done)
 - `database/functions/07_phase19_assistant_tools.sql`: 4 parameterized `SECURITY INVOKER` tools (`app_tool_upcoming_expiries`, `app_tool_overdue_filings` with statutory late-fee estimate, `app_tool_tax_totals`, `app_tool_renewal_status`) running under caller RLS
-- `database/tests/15_phase19_assistant_tools_test.sql`: rolled-back SQL test verifying tenant-isolated counts & tax totals (`ORG001` vs `ORG088`)
+- `database/tests/15_phase19_assistant_tools_test.sql`: all 4 checks passing (tenant-isolated counts & tax totals for `ORG001` vs `ORG088`)
 - `services/ai-service/guardrails.py`, `app.py`, `test_guardrails.py`: schema-validated tool allowlist (rejects unknown tools & cross-org arguments with `403`), deterministic `compute_gst_penalty()` in code, `<UNTRUSTED_DOCUMENT_TEXT>` prompt wrapping, output ID redaction (`validate_assistant_output()`), sliding-window rate limiter (`429`), and max input size (`413`)
 - `frontend/src/pages/AiAssistantPage.tsx`: updated with `"AI can make mistakes"` notice, `/assistant/chat` tool/RAG integration, and signed-URL source preview links
 - Verified `pytest -v` (7/7 passed) and `npm run build` (`tsc && vite build`) passed
