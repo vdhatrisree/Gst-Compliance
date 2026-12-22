@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-22T05:51:20.918597+00:00",
-  "source": "snapshot:d:\\Projects\\gst-compliance\\tools\\policy_verifier\\sample_rules.json",
+  "generated_at": "2026-12-22T06:09:57.309811+00:00",
+  "source": "snapshot:tools\\policy_verifier\\sample_rules.json",
   "linter": {
     "total_abac_rules": 2,
     "total_context_rules": 1,

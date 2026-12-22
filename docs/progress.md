@@ -164,6 +164,14 @@ Phase 2 completion:
 - `research/phase14/scale_and_latency_eval.py`: measures 100k-row unindexed vs indexed lookup, 4-configuration comparison (RBAC, RBAC+ABAC, RBAC+ABAC+Context, RBAC+ABAC+Context+CP-ABE), and CP-ABE attribute scaling (2–10 attributes) with stated warm-up and measured runs
 - `research/phase14/attack_suite.py`: 6/6 attacks blocked/detected (cross-tenant read, privilege escalation via `users.role`, RPC SQL injection, audit log tampering, expired signed URL reuse, and 2-user CP-ABE collusion)
 - `research/phase14/run_all.py`: single-command runner generating `docs/phase14_evaluation.md`, `docs/phase14_results.json`, and 3 PNG plots in `docs/plots/`
+
+## Phase 15 - Write-up and release (done)
+- `docs/threat_model.md`: assets, threat actors, trust assumptions, and out-of-scope boundaries
+- `docs/decisions_log.md`: chronological architectural & security decisions log across Phases 1–15
+- `docs/research_evaluation.md`: updated with refreshed Mermaid architecture diagram, honest terminology ("context-aware ABAC with SMT-verified policies", "hybrid CP-ABE (BSW07-style)", "tamper-evident Merkle anchoring"), and Limitations (`'All Organizations'` scope, Attribute Authority trust, synthetic dataset, pure-Python BN128 latency)
+- `README.md`: end-to-end setup, test suite, and evaluation reproduction instructions
+- Test data isolated (`DEMO`/`TEST` rows kept in dev/test until production cutover via `database/seed/04_cleanup_test_data.sql`)
+- Full local test suite verified (`pytest` 7/7, `verify_policies.py --strict` 4/4 PROVED, `npm run build` passed) and release tagged `v1.0.0-rc1` on `feat/phases-10-15`
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 - `scripts/backup_to_d.ps1`: PowerShell backup script archiving `database/` and `docs/` (plus `pg_dump` when configured) to `D:\Backups\gst-compliance` with 30-day retention
 - `.github/workflows/ci.yml`: GitHub Actions CI running `frontend-build`, `research-checks`, and `sql-tests` (when `SUPABASE_DB_URL` secret is set)
