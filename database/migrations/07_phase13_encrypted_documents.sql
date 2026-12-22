@@ -54,3 +54,4 @@ revoke all on function public.app_log_decrypt_attempt(text, text, text) from pub
 grant execute on function public.app_log_decrypt_attempt(text, text, text) to authenticated, service_role;
 
 commit;
+

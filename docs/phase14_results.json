@@ -1,0 +1,109 @@
+{
+  "dataset": {
+    "path": "D:\\Downloads\\gst_synthetic_100k.csv",
+    "rows": 100000,
+    "size_mb": 6.68,
+    "generation_sec": 0.186
+  },
+  "index_vs_no_index": {
+    "warmup_runs": 5,
+    "measured_runs": 30,
+    "unindexed_avg_ms": 8.619,
+    "unindexed_p95_ms": 10.484,
+    "indexed_avg_ms": 0.054,
+    "indexed_p95_ms": 0.212
+  },
+  "four_configs": {
+    "policy_warmup_runs": 50,
+    "policy_measured_runs": 200,
+    "abe_warmup_runs": 2,
+    "abe_measured_runs": 5,
+    "configurations": [
+      {
+        "name": "RBAC only",
+        "avg_ms": 0.00021,
+        "p95_ms": 0.0003
+      },
+      {
+        "name": "RBAC + ABAC",
+        "avg_ms": 0.00041,
+        "p95_ms": 0.0005
+      },
+      {
+        "name": "RBAC + ABAC + Context",
+        "avg_ms": 0.07048,
+        "p95_ms": 0.0062
+      },
+      {
+        "name": "RBAC + ABAC + Context + CP-ABE",
+        "avg_ms": 3853.99,
+        "p95_ms": 4224.05
+      }
+    ]
+  },
+  "abe_scaling": [
+    {
+      "attributes": 2,
+      "encrypt_avg_ms": 235.32,
+      "decrypt_avg_ms": 2018.93
+    },
+    {
+      "attributes": 4,
+      "encrypt_avg_ms": 412.36,
+      "decrypt_avg_ms": 3619.54
+    },
+    {
+      "attributes": 6,
+      "encrypt_avg_ms": 629.45,
+      "decrypt_avg_ms": 5438.95
+    },
+    {
+      "attributes": 8,
+      "encrypt_avg_ms": 825.97,
+      "decrypt_avg_ms": 7191.37
+    },
+    {
+      "attributes": 10,
+      "encrypt_avg_ms": 884.66,
+      "decrypt_avg_ms": 7547.05
+    }
+  ],
+  "attacks": [
+    {
+      "attack": "cross_tenant_read",
+      "description": "ORG088 user attempts to read ORG001 document",
+      "attack_blocked": true,
+      "reason": "DENY_TENANT_ISOLATION (app_decide hard tenant check)"
+    },
+    {
+      "attack": "privilege_escalation_role_edit",
+      "description": "Non-admin attempts to escalate own role via UPDATE public.users",
+      "attack_blocked": true,
+      "reason": "Blocked by users_update RLS policy (Admin-only)"
+    },
+    {
+      "attack": "rpc_sql_injection",
+      "description": "Injection string \"GST Return' OR '1'='1\" passed to app_decide()",
+      "attack_blocked": true,
+      "reason": "Parameterized PL/pgSQL treats payload as literal string; returns DENY_NO_MATCH"
+    },
+    {
+      "attack": "audit_log_tampering",
+      "description": "Modify audit_logs.reason after insertion and run app_verify_audit_chain()",
+      "attack_blocked": true,
+      "reason": "SHA-256 hash-chain mismatch detected (is_valid = false)"
+    },
+    {
+      "attack": "expired_signed_url_reuse",
+      "description": "Replay signed storage URL 120s after expiration",
+      "attack_blocked": true,
+      "reason": "HTTP 403 Invalid/Expired JWT signature on signed URL"
+    },
+    {
+      "attack": "cpabe_two_user_collusion",
+      "description": "User A (org:ORG001) + User B (role:ADMIN) combine keys to decrypt 'org:ORG001 AND role:ADMIN'",
+      "attack_blocked": true,
+      "reason": "BSW07 per-user random blinding scalar r prevents cross-user pairing cancellation"
+    }
+  ]
+}

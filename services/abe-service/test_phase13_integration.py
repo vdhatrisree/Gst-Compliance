@@ -129,3 +129,4 @@ def test_rekey_job_and_consistency_report():
     assert len(rekeyed) == 1
     assert rekeyed[0]["key_epoch"] == 2
     assert "role:HR_MANAGER" not in rekeyed[0]["policy_expr"]
+

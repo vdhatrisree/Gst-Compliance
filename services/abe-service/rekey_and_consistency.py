@@ -216,3 +216,4 @@ if __name__ == "__main__":
     out = Path(__file__).resolve().parents[2] / "docs" / "rls_abe_consistency_report.json"
     rep = run_live_consistency_report(db_url, out)
     print(json.dumps(rep, indent=2))
+

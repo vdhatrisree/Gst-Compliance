@@ -151,13 +151,19 @@ Phase 2 completion:
 - `services/abe-service/benchmark_abe.py` & `abe_benchmark_results.json`: recorded encrypt/decrypt scaling from 2 to 10 attributes
 - `docs/cpabe_trust_model.md`: documents library spike, DB-leak vs authority-compromise trust model, and scaling benchmark
 
-## Phase 13 - Integration into the app (implemented, ready for SQL verification)
+## Phase 13 - Integration into the app (done)
 - `database/migrations/07_phase13_encrypted_documents.sql`: adds `encryption_scheme`, `wrapped_dek`, `policy_expr`, `key_epoch`, and `ciphertext_hash` to `public.documents`, allows `application/octet-stream` in `compliance-documents` bucket, and adds `app_log_decrypt_attempt()` RPC
 - `services/abe-service/app.py` & `rekey_and_consistency.py`: adds `/encrypt-pdf` and `/decrypt-pdf` endpoints, `rekey_encrypted_documents()` job, and `build_consistency_report()` (comparing RLS READ vs CP-ABE policy satisfaction)
 - `frontend/vite.config.ts`, `UploadDocumentPage.tsx`, `DocumentsPage.tsx`: `/abe-api` proxy to local `:8000` service, AES-256-GCM + CP-ABE encrypted PDF upload (storing ciphertext + plaintext/ciphertext SHA-256), and signed-URL ciphertext download + service decryption with `DECRYPT` audit logging
 - `services/abe-service/test_phase13_integration.py` + `test_abe_service.py`: all 7 pytest tests passing (encrypted blob has no `%PDF`, RLS-allowed user without attributes blocked, re-key + consistency report 0 mismatches)
-- `database/tests/11_phase13_encrypted_docs_test.sql`: rolled-back SQL check for new columns and `app_log_decrypt_attempt()`
+- `database/tests/11_phase13_encrypted_docs_test.sql`: all 3 checks passing (5 encryption columns, `app_log_decrypt_attempt()`, and valid audit hash chain)
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
+
+## Phase 14 - Scale and attack evaluation (done)
+- `research/phase14/generate_synthetic_dataset.py`: generates 100k–1M synthetic documents on `D:\Downloads\gst_synthetic_100k.csv`
+- `research/phase14/scale_and_latency_eval.py`: measures 100k-row unindexed vs indexed lookup, 4-configuration comparison (RBAC, RBAC+ABAC, RBAC+ABAC+Context, RBAC+ABAC+Context+CP-ABE), and CP-ABE attribute scaling (2–10 attributes) with stated warm-up and measured runs
+- `research/phase14/attack_suite.py`: 6/6 attacks blocked/detected (cross-tenant read, privilege escalation via `users.role`, RPC SQL injection, audit log tampering, expired signed URL reuse, and 2-user CP-ABE collusion)
+- `research/phase14/run_all.py`: single-command runner generating `docs/phase14_evaluation.md`, `docs/phase14_results.json`, and 3 PNG plots in `docs/plots/`
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 - `scripts/backup_to_d.ps1`: PowerShell backup script archiving `database/` and `docs/` (plus `pg_dump` when configured) to `D:\Backups\gst-compliance` with 30-day retention
 - `.github/workflows/ci.yml`: GitHub Actions CI running `frontend-build`, `research-checks`, and `sql-tests` (when `SUPABASE_DB_URL` secret is set)
