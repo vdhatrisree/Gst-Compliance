@@ -14,3 +14,4 @@ set gstin = '27PQRSX5678L1ZW'
 where gstin = '27PQRSX5678L1Z2';
 
 commit;
+

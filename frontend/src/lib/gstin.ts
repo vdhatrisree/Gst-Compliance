@@ -36,3 +36,4 @@ export function makeValidGstin(first14: string): string {
   if (!chk) throw new Error(`Invalid 14-char GSTIN prefix: ${first14}`);
   return first14.toUpperCase() + chk;
 }
+

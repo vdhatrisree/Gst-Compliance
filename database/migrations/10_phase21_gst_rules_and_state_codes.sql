@@ -245,10 +245,11 @@ begin
     v_day    := (v_rule->>'day_of_month')::integer;
     v_offset := coalesce((v_rule->>'month_offset')::integer, 1);
 
-    return (v_period_start + make_interval(months => v_offset) + (v_day - 1))::date;
+    return (v_period_start + make_interval(months => v_offset, days => v_day - 1))::date;
 end;
 $$;
 
 grant execute on function public.app_compute_gst_due_date(text, text, text) to authenticated;
 
 commit;
+

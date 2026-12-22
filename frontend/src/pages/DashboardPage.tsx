@@ -11,6 +11,7 @@ interface Counts {
   notifications: number;
   unreadNotifications: number;
   auditLogs: number | null;
+  estimatedExposure: number;
 }
 
 export function DashboardPage() {
@@ -23,7 +24,7 @@ export function DashboardPage() {
     let active = true;
 
     async function fetchCounts() {
-      const [docs, lics, gst, rens, notifs, unread, audits] = await Promise.all([
+      const [docs, lics, gst, rens, notifs, unread, audits, exp] = await Promise.all([
         supabase.from('documents').select('document_id', { count: 'exact', head: true }),
         supabase.from('licenses').select('license_id', { count: 'exact', head: true }),
         supabase.from('gst_compliance').select('gst_record_id', { count: 'exact', head: true }),
@@ -35,6 +36,7 @@ export function DashboardPage() {
           .eq('recipient_user_id', profile!.user_id)
           .is('read_at', null),
         supabase.from('audit_logs').select('log_id', { count: 'exact', head: true }),
+        supabase.from('v_gst_exposure').select('exposure'),
       ]);
 
       if (!active) return;
@@ -44,6 +46,11 @@ export function DashboardPage() {
         setError(firstErr.message);
       }
 
+      const totalExp = ((exp.data ?? []) as Array<{ exposure: { total_exposure?: number } }>).reduce(
+        (sum, row) => sum + Number(row.exposure?.total_exposure ?? 0),
+        0
+      );
+
       setCounts({
         documents: docs.count ?? 0,
         licenses: lics.count ?? 0,
@@ -52,6 +59,7 @@ export function DashboardPage() {
         notifications: notifs.count ?? 0,
         unreadNotifications: unread.count ?? 0,
         auditLogs: audits.error ? null : (audits.count ?? 0),
+        estimatedExposure: Math.round(totalExp * 100) / 100,
       });
     }
 
@@ -107,6 +115,12 @@ export function DashboardPage() {
             {counts ? (counts.auditLogs ?? 0) : '—'}
           </div>
         </div>
+        <Link to="/gst-records" className="stat-card">
+          <div className="stat-label">Overdue GST Exposure (Estimate)</div>
+          <div className="stat-value">
+            {counts ? `₹${counts.estimatedExposure.toLocaleString('en-IN')}` : '—'}
+          </div>
+        </Link>
       </div>
 
       <div className="two-col">
