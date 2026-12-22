@@ -8,6 +8,12 @@ export default defineConfig({
   envDir: '..',
   server: {
     port: 5173,
+    proxy: {
+      '/abe-api': {
+        target: 'http://127.0.0.1:8000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/abe-api/, ''),
+      },
+    },
   },
 });
-

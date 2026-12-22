@@ -8,7 +8,7 @@ import type { AccessDecision, DocumentRow } from '../types/database';
 const BUCKET = 'compliance-documents';
 
 export function DocumentsPage() {
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
   const [rows, setRows] = useState<DocumentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -63,12 +63,64 @@ export function DocumentsPage() {
       .from(BUCKET)
       .createSignedUrl(doc.storage_path, 60);
 
-    setDownloadingId(null);
     if (signErr || !signed?.signedUrl) {
+      setDownloadingId(null);
       setError(signErr?.message ?? 'Could not create signed download URL.');
       return;
     }
 
+    // 3. If document is CP-ABE encrypted, fetch ciphertext & decrypt via abe-service
+    if (doc.encryption_scheme && doc.wrapped_dek) {
+      try {
+        const ctRes = await fetch(signed.signedUrl);
+        if (!ctRes.ok) throw new Error(`Storage fetch HTTP ${ctRes.status}`);
+        const ctBuf = new Uint8Array(await ctRes.arrayBuffer());
+        let binary = '';
+        for (let i = 0; i < ctBuf.length; i++) binary += String.fromCharCode(ctBuf[i]);
+
+        const decRes = await fetch('/abe-api/decrypt-pdf', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${session?.access_token ?? ''}`,
+          },
+          body: JSON.stringify({
+            ciphertext_b64: btoa(binary),
+            wrapped_dek: doc.wrapped_dek,
+          }),
+        });
+
+        if (!decRes.ok) {
+          const body = await decRes.json().catch(() => ({}));
+          await supabase.rpc('app_log_decrypt_attempt', {
+            p_document_id: doc.document_id,
+            p_decision: 'DENIED',
+            p_reason: body.detail ?? `CP-ABE decrypt HTTP ${decRes.status}`,
+          });
+          throw new Error(body.detail ?? `CP-ABE decrypt failed (${decRes.status})`);
+        }
+
+        const { pdf_b64 } = await decRes.json();
+        await supabase.rpc('app_log_decrypt_attempt', {
+          p_document_id: doc.document_id,
+          p_decision: 'ALLOWED',
+          p_reason: `CP-ABE epoch ${doc.key_epoch ?? 1} decrypt succeeded`,
+        });
+
+        const pdfBin = atob(pdf_b64);
+        const pdfBytes = new Uint8Array(pdfBin.length);
+        for (let i = 0; i < pdfBin.length; i++) pdfBytes[i] = pdfBin.charCodeAt(i);
+        const url = URL.createObjectURL(new Blob([pdfBytes as unknown as BlobPart], { type: 'application/pdf' }));
+        window.open(url, '_blank', 'noopener,noreferrer');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setDownloadingId(null);
+      }
+      return;
+    }
+
+    setDownloadingId(null);
     window.open(signed.signedUrl, '_blank', 'noopener,noreferrer');
   }
 

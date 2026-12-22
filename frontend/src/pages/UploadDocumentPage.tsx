@@ -1,17 +1,33 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Upload } from 'lucide-react';
+import { Lock, Upload } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 
 const BUCKET = 'compliance-documents';
 
-async function computeSha256Hex(file: File): Promise<string> {
-  const buffer = await file.arrayBuffer();
-  const hashBuffer = await crypto.subtle.digest('SHA-256', buffer);
+async function computeSha256Hex(bytes: ArrayBuffer): Promise<string> {
+  const hashBuffer = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(hashBuffer))
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
+}
+
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    out[i] = bin.charCodeAt(i);
+  }
+  return out;
 }
 
 function makeDocumentId(): string {
@@ -40,6 +56,7 @@ export function UploadDocumentPage() {
   const [renewalRequired, setRenewalRequired] = useState(false);
   const [authority, setAuthority] = useState('GST Portal');
   const [status, setStatus] = useState('Active');
+  const [encryptWithAbe, setEncryptWithAbe] = useState(true);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,7 +87,7 @@ export function UploadDocumentPage() {
 
     setHashing(true);
     try {
-      const hex = await computeSha256Hex(picked);
+      const hex = await computeSha256Hex(await picked.arrayBuffer());
       setFileHash(hex);
     } catch {
       setError('Failed to compute SHA-256 hash in browser.');
@@ -92,7 +109,54 @@ export function UploadDocumentPage() {
 
     const documentId = makeDocumentId();
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const storagePath = `${profile.organization_id}/${documentId}/${safeName}`;
+
+    let uploadBlob: Blob = file;
+    let uploadContentType = 'application/pdf';
+    let storagePath = `${profile.organization_id}/${documentId}/${safeName}`;
+    let encryptionScheme: string | null = null;
+    let wrappedDek: Record<string, unknown> | null = null;
+    let policyExpr: string | null = null;
+    let keyEpoch = 1;
+    let ciphertextHash: string | null = null;
+    let plaintextHash = fileHash;
+
+    if (encryptWithAbe) {
+      try {
+        const rawBytes = new Uint8Array(await file.arrayBuffer());
+        const res = await fetch('/abe-api/encrypt-pdf', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pdf_b64: bytesToBase64(rawBytes),
+            organization_id: profile.organization_id,
+            document_type: documentType,
+            classification,
+          }),
+        });
+        if (!res.ok) {
+          throw new Error(`ABE service HTTP ${res.status}`);
+        }
+        const enc = await res.json();
+        const ctBytes = base64ToBytes(enc.ciphertext_b64);
+        uploadBlob = new Blob([ctBytes as unknown as BlobPart], { type: 'application/octet-stream' });
+        uploadContentType = 'application/octet-stream';
+        storagePath = `${profile.organization_id}/${documentId}/${safeName}.enc`;
+        encryptionScheme = enc.encryption_scheme;
+        wrappedDek = enc.wrapped_dek;
+        policyExpr = enc.policy_expr;
+        keyEpoch = enc.key_epoch;
+        plaintextHash = enc.plaintext_hash;
+        ciphertextHash = enc.ciphertext_hash;
+      } catch (err) {
+        setSubmitting(false);
+        setError(
+          `CP-ABE encryption failed (ensure services/abe-service is running on :8000): ${
+            err instanceof Error ? err.message : String(err)
+          }`
+        );
+        return;
+      }
+    }
 
     // 1. Insert metadata row first (enforces documents INSERT RLS)
     const { error: insertErr } = await supabase.from('documents').insert({
@@ -110,9 +174,14 @@ export function UploadDocumentPage() {
       classification,
       status,
       storage_path: storagePath,
-      file_hash: fileHash,
-      file_size: file.size,
-      mime_type: file.type || 'application/pdf',
+      file_hash: plaintextHash,
+      file_size: uploadBlob.size,
+      mime_type: uploadContentType,
+      encryption_scheme: encryptionScheme,
+      wrapped_dek: wrappedDek,
+      policy_expr: policyExpr,
+      key_epoch: keyEpoch,
+      ciphertext_hash: ciphertextHash,
     });
 
     if (insertErr) {
@@ -121,16 +190,15 @@ export function UploadDocumentPage() {
       return;
     }
 
-    // 2. Upload binary PDF to private Storage bucket (enforces storage.objects INSERT RLS)
+    // 2. Upload ciphertext (or PDF) to private Storage bucket
     const { error: uploadErr } = await supabase.storage
       .from(BUCKET)
-      .upload(storagePath, file, {
-        contentType: 'application/pdf',
+      .upload(storagePath, uploadBlob, {
+        contentType: uploadContentType,
         upsert: false,
       });
 
     if (uploadErr) {
-      // Best-effort cleanup of metadata row if storage upload fails
       await supabase.from('documents').delete().eq('document_id', documentId);
       setSubmitting(false);
       setError(`Storage upload failed: ${uploadErr.message}`);
@@ -147,7 +215,7 @@ export function UploadDocumentPage() {
         <div>
           <h1>Upload Compliance PDF</h1>
           <p className="muted">
-            Computes SHA-256 in the browser and uploads to private bucket{' '}
+            Computes SHA-256 in the browser and stores AES-256-GCM + CP-ABE ciphertext in{' '}
             <code>{BUCKET}</code>
           </p>
         </div>
@@ -173,11 +241,21 @@ export function UploadDocumentPage() {
               bytes) · <strong>MIME:</strong> {file.type || 'application/pdf'}
             </div>
             <div>
-              <strong>SHA-256:</strong>{' '}
+              <strong>Plaintext SHA-256:</strong>{' '}
               {hashing ? 'Computing...' : <code>{fileHash}</code>}
             </div>
           </div>
         )}
+
+        <label className="field checkbox-field">
+          <input
+            type="checkbox"
+            checked={encryptWithAbe}
+            onChange={(e) => setEncryptWithAbe(e.target.checked)}
+          />
+          <Lock size={15} />
+          <span>Encrypt PDF with AES-256-GCM + CP-ABE (recommended)</span>
+        </label>
 
         <div className="form-grid">
           <label className="field">
@@ -293,11 +371,10 @@ export function UploadDocumentPage() {
             disabled={submitting || hashing || !fileHash}
           >
             <Upload size={16} />
-            <span>{submitting ? 'Uploading...' : 'Upload Document'}</span>
+            <span>{submitting ? 'Encrypting & Uploading...' : 'Upload Document'}</span>
           </button>
         </div>
       </form>
     </div>
   );
 }
-

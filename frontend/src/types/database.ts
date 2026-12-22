@@ -45,6 +45,11 @@ export interface DocumentRow {
   file_hash: string | null;
   file_size: number | null;
   mime_type: string | null;
+  encryption_scheme?: string | null;
+  wrapped_dek?: Record<string, unknown> | null;
+  policy_expr?: string | null;
+  key_epoch?: number | null;
+  ciphertext_hash?: string | null;
 }
 
 export interface LicenseRow {
