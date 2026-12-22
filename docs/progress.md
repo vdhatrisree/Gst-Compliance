@@ -122,4 +122,11 @@ Phase 2 completion:
 - `research/audit_anchor.py`: Merkle-root audit hash-chain anchoring prototype
 - `research/benchmark_models.py` & `research/benchmark_results.json`: comparative benchmark (500 iterations, 8,704-byte payload): RBAC `0.00009 ms`, RBAC+ABAC `0.00016 ms`, RBAC+ABAC+CP-ABE decrypt `1.21506 ms`
 - `docs/research_evaluation.md`: full write-up of results, security/performance comparison, and limitations (including `'All Organizations'` scope decision)
+
+## Phase 9 - Hardening and deployment (done)
+- `database/functions/04_hardening_monitoring_and_dpdp.sql`: adds `error_logs` (RLS enabled for `Admin`/`IT Administrator`), `app_log_error()`, DPDP Act helpers `app_dpdp_anonymize_user()` and `app_dpdp_purge_expired_notifications()`, and revokes `PUBLIC`/`anon` execute on all `SECURITY DEFINER` RPCs
+- `database/tests/09_phase9_hardening_test.sql`: all 6 checks passing (RLS coverage, `anon` RPC blocks, `error_logs`, and DPDP anonymization)
+- `scripts/backup_to_d.ps1`: PowerShell backup script archiving `database/` and `docs/` (plus `pg_dump` when configured) to `D:\Backups\gst-compliance` with 30-day retention
+- `.github/workflows/ci.yml`: GitHub Actions CI running `frontend-build`, `research-checks`, and `sql-tests` (when `SUPABASE_DB_URL` secret is set)
+- `docs/deployment_and_dpdp.md`: documents `dev`/`staging`/`production` separation, DPDP retention/erasure, key rotation, and production test-data cleanup checklist
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
