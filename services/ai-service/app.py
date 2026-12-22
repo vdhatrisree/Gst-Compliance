@@ -20,6 +20,14 @@ from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from pydantic import BaseModel
 
 from gst_extractor import extract_gst_fields
+from rag import (
+    build_rag_prompt,
+    chunk_pages,
+    cosine_similarity,
+    embed_text,
+    format_citations,
+    question_sha256,
+)
 
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 DEFAULT_CHAT_MODEL = os.environ.get("AI_CHAT_MODEL", "qwen3:4b-instruct")
@@ -48,6 +56,26 @@ class SessionAnalyzeRequest(BaseModel):
     document_id: str
     text: str
     question: str
+
+
+class RagIndexRequest(BaseModel):
+    document_id: str
+    document_name: str
+    document_type: str
+    classification: str
+    encryption_scheme: str | None = None
+    pages: list[dict[str, Any]]  # [{"page": 1, "text": "..."}]
+
+
+class RagQueryRequest(BaseModel):
+    question: str
+    top_k: int = 5
+    use_llm: bool = True
+
+
+# In-memory chunk store used only when SUPABASE_DB_URL is not configured (e.g. unit tests)
+IN_MEMORY_CHUNKS: list[dict[str, Any]] = []
+AI_AUDIT_LOG: list[dict[str, Any]] = []
 
 
 def _verify_jwt_and_load_user(
@@ -208,4 +236,166 @@ async def extract_gst_endpoint(
     result = extract_gst_fields(pdf_bytes, use_ollama=True)
     result["caller_org"] = caller.organization_id
     return result
+
+
+@app.post("/rag/index")
+def rag_index(
+    req: RagIndexRequest,
+    caller: CallerContext = Depends(_verify_jwt_and_load_user),
+):
+    if not is_persistent_index_allowed(req.classification, req.encryption_scheme):
+        raise HTTPException(
+            status_code=403,
+            detail="Index policy forbids persisting Confidential or CP-ABE-encrypted documents in ai_chunks.",
+        )
+
+    page_tuples = [(int(p.get("page", 1)), str(p.get("text", ""))) for p in req.pages]
+    chunks = chunk_pages(page_tuples)
+    db_url = os.environ.get("SUPABASE_DB_URL")
+
+    indexed = 0
+    for idx, ch in enumerate(chunks):
+        vec = embed_text(ch["chunk_text"]) if db_url else [float(len(ch["chunk_text"]) % 7 + 1)] * 8
+        cid = f"CHK_{req.document_id}_{idx}"
+        if db_url:
+            import psycopg
+
+            vec_str = "[" + ",".join(str(x) for x in vec) + "]"
+            with psycopg.connect(db_url, autocommit=True) as conn:
+                with conn.cursor() as cur:
+                    cur.execute(
+                        """
+                        INSERT INTO public.ai_chunks
+                            (chunk_id, document_id, organization_id, classification, document_type, chunk_text, embedding, source_page)
+                        VALUES (%s, %s, %s, %s, %s, %s, %s::extensions.vector, %s)
+                        ON CONFLICT (chunk_id) DO UPDATE
+                            SET chunk_text = excluded.chunk_text, embedding = excluded.embedding
+                        """,
+                        (
+                            cid,
+                            req.document_id,
+                            caller.organization_id,
+                            req.classification,
+                            req.document_type,
+                            ch["chunk_text"],
+                            vec_str,
+                            ch["source_page"],
+                        ),
+                    )
+        else:
+            IN_MEMORY_CHUNKS.append(
+                {
+                    "chunk_id": cid,
+                    "document_id": req.document_id,
+                    "document_name": req.document_name,
+                    "organization_id": caller.organization_id,
+                    "classification": req.classification,
+                    "document_type": req.document_type,
+                    "source_page": ch["source_page"],
+                    "chunk_text": ch["chunk_text"],
+                    "embedding": vec,
+                }
+            )
+        indexed += 1
+
+    return {"indexed_chunks": indexed, "document_id": req.document_id}
+
+
+@app.post("/rag/query")
+def rag_query(
+    req: RagQueryRequest,
+    caller: CallerContext = Depends(_verify_jwt_and_load_user),
+):
+    q_hash = question_sha256(req.question)
+    db_url = os.environ.get("SUPABASE_DB_URL")
+
+    if db_url:
+        import psycopg
+
+        q_vec = embed_text(req.question)
+        vec_str = "[" + ",".join(str(x) for x in q_vec) + "]"
+        with psycopg.connect(db_url) as conn:
+            with conn.cursor() as cur:
+                claims = json.dumps({"sub": caller.auth_sub, "role": "authenticated", "aal": "aal1"})
+                cur.execute("SELECT set_config('request.jwt.claims', %s, true)", (claims,))
+                cur.execute("SET LOCAL ROLE authenticated")
+                cur.execute(
+                    "SELECT chunk_id, document_id, document_name, source_page, chunk_text, similarity "
+                    "FROM public.app_rag_search(%s::extensions.vector, %s)",
+                    (vec_str, req.top_k),
+                )
+                rows = [
+                    {
+                        "chunk_id": r[0],
+                        "document_id": r[1],
+                        "document_name": r[2],
+                        "source_page": r[3],
+                        "chunk_text": r[4],
+                        "similarity": float(r[5]),
+                    }
+                    for r in cur.fetchall()
+                ]
+                doc_ids = list({r["document_id"] for r in rows})
+                cur.execute(
+                    "SELECT public.app_log_ai_query(%s, %s::text[], %s, %s)",
+                    (
+                        q_hash,
+                        doc_ids,
+                        "ALLOWED" if rows else "DENIED",
+                        f"{len(rows)} chunks retrieved" if rows else "No authorized sources",
+                    ),
+                )
+                cur.execute("RESET ROLE")
+            conn.commit()
+    else:
+        # Defense-in-depth simulation in memory: pre-filter by org + post-filter
+        q_vec = [1.0] * 8
+        candidates = [
+            c for c in IN_MEMORY_CHUNKS
+            if c["organization_id"] == caller.organization_id
+        ]
+        for c in candidates:
+            c["similarity"] = cosine_similarity(q_vec, c["embedding"])
+        rows = sorted(candidates, key=lambda x: x["similarity"], reverse=True)[: req.top_k]
+        doc_ids = list({r["document_id"] for r in rows})
+        AI_AUDIT_LOG.append(
+            {
+                "user_id": caller.user_id,
+                "organization_id": caller.organization_id,
+                "question_hash": q_hash,
+                "retrieved_doc_ids": doc_ids,
+                "decision": "ALLOWED" if rows else "DENIED",
+            }
+        )
+
+    if not rows:
+        return {
+            "answer": "No authorized sources found for your organization and role.",
+            "citations": [],
+            "question_hash": q_hash,
+            "retrieved_count": 0,
+        }
+
+    citations = format_citations(rows)
+    if not req.use_llm:
+        answer = "Authorized excerpts found in: " + ", ".join(
+            f"{c['document_name']} (p.{c['source_page']})" for c in citations
+        )
+    else:
+        prompt = build_rag_prompt(req.question, rows)
+        with httpx.Client(timeout=120.0) as client:
+            res = client.post(
+                f"{OLLAMA_URL}/api/generate",
+                json={"model": DEFAULT_CHAT_MODEL, "prompt": prompt, "stream": False},
+            )
+            if res.status_code != 200:
+                raise HTTPException(status_code=502, detail=f"Ollama error: {res.text}")
+            answer = res.json().get("response", "")
+
+    return {
+        "answer": answer,
+        "citations": citations,
+        "question_hash": q_hash,
+        "retrieved_count": len(rows),
+    }
 

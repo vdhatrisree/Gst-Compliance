@@ -161,3 +161,4 @@ def run_evaluation(n_pdfs: int = 105) -> dict[str, Any]:
 
 if __name__ == "__main__":
     print(json.dumps(run_evaluation(105), indent=2))
+

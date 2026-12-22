@@ -188,6 +188,13 @@ Phase 2 completion:
 - `services/ai-service/eval_gst_extraction.py` & `docs/phase17_extraction_accuracy.md`: generated 105 synthetic GST PDFs (clean, messy, rotated) on `D:\Downloads\gst_eval_pdfs` and measured **100.0%** field-level accuracy (`105/105` zero validation flags)
 - `frontend/src/pages/ExtractionsPage.tsx`: human-in-the-loop review screen (`/extractions`) to inspect, edit, confirm, or reject extracted fields
 - Verified `pytest -v` (4/4 passed) and `npm run build` (`tsc && vite build`) passed
+
+## Phase 18 - Access-controlled retrieval (RAG) (implemented, ready for SQL verification)
+- `database/functions/06_phase18_rag_and_audit.sql`: defense-in-depth `app_rag_search()` (`SECURITY INVOKER` RLS pre-filter + `app_decide()` post-filter), `app_log_ai_query()` (logs `question_hash`, retrieved `document_ids`, and `decision` to `audit_logs` without plaintext answers), and nullable `audit_logs.document_id` for 0-source AI queries
+- `database/tests/14_phase18_rag_test.sql`: rolled-back SQL test verifying `ORG088` gets 0 authorized sources, `ORG001` Admin gets cited chunk, and both audit chains remain valid
+- `services/ai-service/rag.py`, `app.py`, `test_rag.py`: page-aware chunking, Ollama embeddings, `/rag/index` (enforcing Index Policy), `/rag/query` (citations + no-guess fallback + audit logging), and `/session/analyze` (in-memory Confidential mode)
+- `frontend/src/pages/AiAssistantPage.tsx` & `vite.config.ts`: `/assistant` page with RAG & Confidential On-Demand modes + `/ai-api` proxy
+- Verified `pytest -v` (5/5 passed) and `npm run build` (`tsc && vite build`) passed
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 - `scripts/backup_to_d.ps1`: PowerShell backup script archiving `database/` and `docs/` (plus `pg_dump` when configured) to `D:\Backups\gst-compliance` with 30-day retention
 - `.github/workflows/ci.yml`: GitHub Actions CI running `frontend-build`, `research-checks`, and `sql-tests` (when `SUPABASE_DB_URL` secret is set)

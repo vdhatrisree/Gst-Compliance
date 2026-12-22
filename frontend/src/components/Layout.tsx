@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import {
   Bell,
+  Bot,
   FileCheck2,
   FileText,
   KeyRound,
@@ -93,6 +94,10 @@ export function Layout() {
           <NavLink to="/extractions" className="nav-link">
             <FileCheck2 size={18} />
             <span>Review Extractions</span>
+          </NavLink>
+          <NavLink to="/assistant" className="nav-link">
+            <Bot size={18} />
+            <span>AI Assistant</span>
           </NavLink>
           <NavLink to="/renewals" className="nav-link">
             <RefreshCw size={18} />

@@ -53,3 +53,4 @@ def test_pdf_extraction_clean_and_rotated():
         assert res["validation_flags"] == []
         assert res["extracted_json"]["gstin"] == gt["gstin"]
         assert res["extracted_json"]["total_tax"] == gt["total_tax"]
+

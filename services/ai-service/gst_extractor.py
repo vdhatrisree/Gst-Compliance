@@ -183,3 +183,4 @@ def extract_gst_fields(pdf_bytes: bytes, use_ollama: bool = True) -> dict[str, A
         "ocr_pages": ocr_pages,
         "status": "pending_review",
     }
+

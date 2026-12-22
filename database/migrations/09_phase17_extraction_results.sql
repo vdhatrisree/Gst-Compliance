@@ -173,3 +173,4 @@ revoke all on function public.app_confirm_extraction(text, text, jsonb) from pub
 grant execute on function public.app_confirm_extraction(text, text, jsonb) to authenticated, service_role;
 
 commit;
+
