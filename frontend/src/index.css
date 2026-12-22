@@ -534,3 +534,44 @@ tbody tr:last-child td {
   color: var(--text);
   border-color: var(--border);
 }
+
+.alert-success {
+  background: var(--allow-bg);
+  color: var(--allow-text);
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.inline-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mfa-enroll-box {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.qr-img {
+  width: 180px;
+  height: 180px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px;
+  background: #fff;
+}
+
+.mfa-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.explain-panel {
+  margin-bottom: 18px;
+}

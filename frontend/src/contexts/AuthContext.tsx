@@ -20,7 +20,9 @@ interface AuthContextValue {
   organization: Organization | null;
   permissions: RolePermission[];
   loading: boolean;
+  aal: 'aal1' | 'aal2';
   profileError: string | null;
+  refreshAal: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
 }
@@ -33,7 +35,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [organization, setOrganization] = useState<Organization | null>(null);
   const [permissions, setPermissions] = useState<RolePermission[]>([]);
   const [loading, setLoading] = useState(true);
+  const [aal, setAal] = useState<'aal1' | 'aal2'>('aal1');
   const [profileError, setProfileError] = useState<string | null>(null);
+
+  async function refreshAal() {
+    const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    setAal(data?.currentLevel === 'aal2' ? 'aal2' : 'aal1');
+  }
 
   async function loadUserContext(user: User | null) {
     if (!user) {
@@ -66,6 +74,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     setProfile(userRow);
+    await refreshAal();
 
     const [orgRes, permRes] = await Promise.all([
       supabase
@@ -129,7 +138,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         organization,
         permissions,
         loading,
+        aal,
         profileError,
+        refreshAal,
         signIn,
         signOut,
       }}

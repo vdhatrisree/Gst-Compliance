@@ -115,3 +115,16 @@ export interface NotificationRow {
   provider_message_id?: string | null;
 }
 
+
+export interface AccessDecision {
+  allowed: boolean;
+  reason_code: string;
+  reason_text: string;
+  matched_rule_id: string | null;
+  layer: string;
+  context?: {
+    aal?: string;
+    client_ip?: string;
+    evaluated_at?: string;
+  };
+}

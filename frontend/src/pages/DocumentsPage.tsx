@@ -1,17 +1,25 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Download, Upload } from 'lucide-react';
+import { Download, Eye, Upload } from 'lucide-react';
+import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import type { DocumentRow } from '../types/database';
+import type { AccessDecision, DocumentRow } from '../types/database';
 
 const BUCKET = 'compliance-documents';
 
 export function DocumentsPage() {
+  const { profile } = useAuth();
   const [rows, setRows] = useState<DocumentRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [deniedDecision, setDeniedDecision] = useState<AccessDecision | null>(null);
+  const [inspectedDoc, setInspectedDoc] = useState<DocumentRow | null>(null);
+  const [inspectAction, setInspectAction] = useState<string>('DOWNLOAD');
+  const [inspectResult, setInspectResult] = useState<AccessDecision | null>(null);
   const [search, setSearch] = useState('');
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
+
+  const canInspect = profile?.role === 'Admin' || profile?.role === 'Auditor';
 
   useEffect(() => {
     supabase
@@ -28,25 +36,25 @@ export function DocumentsPage() {
   async function handleDownload(doc: DocumentRow) {
     if (!doc.storage_path) return;
     setError(null);
+    setDeniedDecision(null);
     setDownloadingId(doc.document_id);
 
-    // 1. Check DOWNLOAD permission and record audit log entry
-    const { data: allowed, error: rpcErr } = await supabase.rpc(
-      'app_log_document_access',
+    // 1. Evaluate context-aware access + log attempt via app_check_access
+    const { data: decision, error: rpcErr } = await supabase.rpc(
+      'app_check_access',
       { p_document_id: doc.document_id, p_action: 'DOWNLOAD' }
     );
 
-    if (rpcErr) {
+    if (rpcErr || !decision) {
       setDownloadingId(null);
-      setError(`Permission check failed: ${rpcErr.message}`);
+      setError(`Access check failed: ${rpcErr?.message ?? 'No decision returned'}`);
       return;
     }
 
-    if (!allowed) {
+    const parsed = decision as AccessDecision;
+    if (!parsed.allowed) {
       setDownloadingId(null);
-      setError(
-        `Download denied for ${doc.document_id} (${doc.document_type} / ${doc.classification}).`
-      );
+      setDeniedDecision(parsed);
       return;
     }
 
@@ -62,6 +70,20 @@ export function DocumentsPage() {
     }
 
     window.open(signed.signedUrl, '_blank', 'noopener,noreferrer');
+  }
+
+  async function handleInspect(doc: DocumentRow, action: string) {
+    setInspectedDoc(doc);
+    setInspectAction(action);
+    const { data, error: err } = await supabase.rpc('app_check_access', {
+      p_document_id: doc.document_id,
+      p_action: action,
+    });
+    if (err) {
+      setError(err.message);
+      return;
+    }
+    setInspectResult(data as AccessDecision);
   }
 
   const filtered = rows.filter((r) => {
@@ -99,6 +121,82 @@ export function DocumentsPage() {
       </div>
 
       {error && <div className="alert-error">{error}</div>}
+
+      {deniedDecision && (
+        <div className="alert-error">
+          <strong>Denied because:</strong> {deniedDecision.reason_text} (
+          <code>{deniedDecision.reason_code}</code> · layer: {deniedDecision.layer}
+          {deniedDecision.matched_rule_id
+            ? ` · rule: ${deniedDecision.matched_rule_id}`
+            : ''}
+          )
+          {deniedDecision.reason_code === 'DENY_CONTEXT_MFA' && (
+            <>
+              {' '}
+              — <Link to="/mfa">Verify TOTP MFA (aal2)</Link>
+            </>
+          )}
+        </div>
+      )}
+
+      {canInspect && inspectedDoc && inspectResult && (
+        <section className="card explain-panel">
+          <div className="page-header" style={{ marginBottom: 10 }}>
+            <div>
+              <h2>
+                Access Explanation: <code>{inspectedDoc.document_id}</code> (
+                {inspectedDoc.document_type} / {inspectedDoc.classification})
+              </h2>
+            </div>
+            <div className="header-actions">
+              {(['READ', 'DOWNLOAD', 'UPLOAD', 'APPROVE', 'DELETE'] as const).map(
+                (act) => (
+                  <button
+                    key={act}
+                    type="button"
+                    className={`btn-small ${inspectAction === act ? '' : 'btn-outline'}`}
+                    onClick={() => handleInspect(inspectedDoc, act)}
+                  >
+                    {act}
+                  </button>
+                )
+              )}
+            </div>
+          </div>
+          <div className="kv-list">
+            <div>
+              <dt>Decision</dt>
+              <dd>{inspectResult.allowed ? 'ALLOWED' : 'DENIED'}</dd>
+            </div>
+            <div>
+              <dt>Deciding Layer</dt>
+              <dd>{inspectResult.layer}</dd>
+            </div>
+            <div>
+              <dt>Reason Code</dt>
+              <dd><code>{inspectResult.reason_code}</code></dd>
+            </div>
+            <div>
+              <dt>Explanation</dt>
+              <dd>{inspectResult.reason_text}</dd>
+            </div>
+            <div>
+              <dt>Matched Rule</dt>
+              <dd>{inspectResult.matched_rule_id ?? '—'}</dd>
+            </div>
+            <div>
+              <dt>Context</dt>
+              <dd>
+                <code>
+                  aal={inspectResult.context?.aal ?? '—'} · ip=
+                  {inspectResult.context?.client_ip ?? '—'}
+                </code>
+              </dd>
+            </div>
+          </div>
+        </section>
+      )}
+
       {loading ? (
         <p className="muted">Loading documents...</p>
       ) : (
@@ -116,6 +214,7 @@ export function DocumentsPage() {
                 <th>Owner</th>
                 <th>Status</th>
                 <th>File</th>
+                {canInspect && <th>Explain</th>}
               </tr>
             </thead>
             <tbody>
@@ -158,11 +257,23 @@ export function DocumentsPage() {
                       <span className="muted small">No PDF</span>
                     )}
                   </td>
+                  {canInspect && (
+                    <td>
+                      <button
+                        type="button"
+                        className="btn-small btn-outline btn-inline"
+                        onClick={() => handleInspect(d, 'DOWNLOAD')}
+                      >
+                        <Eye size={13} />
+                        <span>Inspect</span>
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="empty-cell">
+                  <td colSpan={canInspect ? 11 : 10} className="empty-cell">
                     No visible documents.
                   </td>
                 </tr>

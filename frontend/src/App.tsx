@@ -10,6 +10,7 @@ import { LicensesPage } from './pages/LicensesPage';
 import { GstRecordsPage } from './pages/GstRecordsPage';
 import { RenewalsPage } from './pages/RenewalsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { MfaSettingsPage } from './pages/MfaSettingsPage';
 
 export default function App() {
   return (
@@ -26,6 +27,7 @@ export default function App() {
               <Route path="/gst-records" element={<GstRecordsPage />} />
               <Route path="/renewals" element={<RenewalsPage />} />
               <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/mfa" element={<MfaSettingsPage />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

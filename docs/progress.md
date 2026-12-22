@@ -126,6 +126,17 @@ Phase 2 completion:
 ## Phase 9 - Hardening and deployment (done)
 - `database/functions/04_hardening_monitoring_and_dpdp.sql`: adds `error_logs` (RLS enabled for `Admin`/`IT Administrator`), `app_log_error()`, DPDP Act helpers `app_dpdp_anonymize_user()` and `app_dpdp_purge_expired_notifications()`, and revokes `PUBLIC`/`anon` execute on all `SECURITY DEFINER` RPCs
 - `database/tests/09_phase9_hardening_test.sql`: all 6 checks passing (RLS coverage, `anon` RPC blocks, `error_logs`, and DPDP anonymization)
+
+## Phase 10 - Context-aware ABAC with explainable decisions (done)
+- Branch: `feat/phases-10-15` (leaving `main` untouched)
+- `database/migrations/05_phase10_context_abac.sql`: adds `network_zones` (CIDR ranges) and `access_context_rules` (`TIME_WINDOW`, `MFA_REQUIRED`, `NETWORK_ZONE`) with RLS + default `CTX_MFA_CONF_DL` rule requiring `aal2` for Confidential downloads
+- `database/functions/05_app_decide_and_check_access.sql`: adds `app_request_aal()`, `app_request_ip()`, `app_decide()` (returns JSONB explanation with `allowed`, `reason_code`, `reason_text`, `matched_rule_id`, `layer`), `app_is_allowed()` wrapper, and `app_check_access()` (logs denied and read/download attempts to `audit_logs`)
+- `frontend/src/pages/MfaSettingsPage.tsx` & `frontend/src/contexts/AuthContext.tsx`: TOTP MFA enrollment, verification to `aal2`, and session `aal` tracking
+- `frontend/src/pages/DocumentsPage.tsx`: "Denied because..." banner on blocked downloads + Admin/Auditor Access Explanation inspector panel
+- `database/triggers/03_fix_child_audit_cascade_delete.sql`: fixes `trg_audit_child_table()` on cascaded document deletes so parent document deletion does not violate `audit_logs_document_id_fkey`
+- `database/tests/10_phase10_context_abac_test.sql`: all 12 checks passing (every reason code, Confidential download `aal1` vs `aal2`, `TIME_WINDOW`, `NETWORK_ZONE`, and audit logging)
+- Regression tests `01_documents_rls_test.sql`, `02_documents_write_test.sql` (all 10 scenarios), and `03_dependent_tables_test.sql`: all passing with unchanged results
+- Verified `npm run build` (`tsc && vite build`) passes cleanly
 - `scripts/backup_to_d.ps1`: PowerShell backup script archiving `database/` and `docs/` (plus `pg_dump` when configured) to `D:\Backups\gst-compliance` with 30-day retention
 - `.github/workflows/ci.yml`: GitHub Actions CI running `frontend-build`, `research-checks`, and `sql-tests` (when `SUPABASE_DB_URL` secret is set)
 - `docs/deployment_and_dpdp.md`: documents `dev`/`staging`/`production` separation, DPDP retention/erasure, key rotation, and production test-data cleanup checklist

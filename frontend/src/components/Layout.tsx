@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import {
   Bell,
   FileText,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   Receipt,
@@ -14,7 +15,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
 
 export function Layout() {
-  const { profile, organization, profileError, signOut } = useAuth();
+  const { profile, organization, aal, profileError, signOut } = useAuth();
   const [unreadCount, setUnreadCount] = useState<number>(0);
 
   useEffect(() => {
@@ -96,6 +97,11 @@ export function Layout() {
             <Bell size={18} />
             <span>Notifications</span>
             {unreadCount > 0 && <span className="nav-badge">{unreadCount}</span>}
+          </NavLink>
+          <NavLink to="/mfa" className="nav-link">
+            <KeyRound size={18} />
+            <span>MFA Security</span>
+            <span className="nav-badge">{aal}</span>
           </NavLink>
         </nav>
 
