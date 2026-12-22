@@ -209,6 +209,12 @@ Phase 2 completion:
 - Quality & CPU performance: **`100.0%`** retrieval hit rate and citation correctness across 55 questions (`0.626 ms` avg retrieval, `45.16 MB` RSS), paired with `100.0%` extraction accuracy across 105 synthetic PDFs
 - Updated `docs/research_evaluation.md` (architecture diagram, privacy/DPDP argument, AI limitations), `docs/threat_model.md` (AI/RAG threats), and `docs/progress.md`
 - Tagged `v1.1.0-rc1` on `feat/phases-10-15`
+
+## Phase 21 - Rules engine and GSTIN validation (implemented, ready for SQL verification)
+- `database/migrations/10_phase21_gst_rules_and_state_codes.sql`: creates `gst_state_codes`, versioned `gst_rules` (Admin-only writes, audited to `audit_logs`), SQL base-36 GSTIN checksum validator (`app_gstin_checksum_char`, `app_is_valid_gstin`), replaces format-only GSTIN constraints with checksum checks (`NOT VALID`), and adds `app_compute_gst_due_date()` driven by `gst_rules` (monthly & QRMP)
+- `database/seed/05_fix_synthetic_gstins.sql`: updates synthetic `29ABCDE1234F1Z5`/`27PQRSX5678L1Z2` to valid-checksum `29ABCDE1234F1ZW`/`27PQRSX5678L1ZW`
+- `frontend/src/lib/gstin.ts` & `gstin.test.ts`: TypeScript GSTIN checksum validator + shared test vectors (all passing alongside `npm run build`)
+- `database/tests/16_phase21_gst_rules_and_gstin_test.sql`: 9 rolled-back checks for GSTIN vectors, `gst_rules` Admin-only audit, and dynamic due-date recalculation when a rule's effective date changes
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 - `scripts/backup_to_d.ps1`: PowerShell backup script archiving `database/` and `docs/` (plus `pg_dump` when configured) to `D:\Backups\gst-compliance` with 30-day retention
 - `.github/workflows/ci.yml`: GitHub Actions CI running `frontend-build`, `research-checks`, and `sql-tests` (when `SUPABASE_DB_URL` secret is set)
