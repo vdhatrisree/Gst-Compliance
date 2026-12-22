@@ -51,3 +51,55 @@ Changes in migration 03, and why:
 - CHECK constraints on users.role (10 roles) and on the status and channel columns of documents, licenses, gst_compliance, notifications, renewals and workflow_events: free-text columns allowed invalid values; allowed values were taken from the real data
 - licenses.grace_period converted from text ("7 / 15 / 30 days") to integer days: it now matches renewals.grace_period
 - GSTIN format check on organizations and gst_compliance, marked NOT VALID: new and updated rows must match the format, existing synthetic rows are not checked
+
+
+## Phase 2 - Authentication and RLS (done)
+
+Design: two-layer access control
+- RBAC baseline: role_permissions table (10 roles x 6 actions: READ, DOWNLOAD, UPLOAD, APPROVE, SHARE, DELETE)
+- ABAC refinement: access_policies rules apply on top (role, document type, classification, organization scope, filing period)
+- Decision order in app_is_allowed(): same organization only -> explicit Deny wins -> baseline allows or explicit Allow grants -> otherwise no
+- Why two layers: access_policies has only ~100 rules for ~900 possible combinations, 4 roles have no READ rule at all, and one rule pair conflicts (Finance Manager, License, READ, Confidential: Allow and Deny). Using it alone would lock out Admin; the baseline keeps the app usable and the Deny-wins rule resolves conflicts
+- 'All Organizations' scope (18 rules) is treated as 'Own Organization': honoring it would let one organization read another's documents. Recorded as a known limitation of the dataset
+- approval_required is stored but not enforced yet (belongs to the approval workflow phase)
+- Documents with filing period 'NA' count as matching any period rule
+
+Done:
+- migrations/04_role_permissions.sql: baseline permission table
+- policies/01_documents_rls.sql: helper functions app_period_start, app_period_matches, app_is_allowed, plus SELECT / INSERT / UPDATE / DELETE policies on documents
+- policies/02_dependent_tables_rls.sql: licenses, gst_compliance, renewals, workflow_events follow their parent document; notifications visible to the recipient (and organization-wide to Admin and Compliance Officer); audit_logs readable only by Admin, Auditor and Compliance Officer in their own organization, with insert/update/delete/truncate revoked
+- Test data: 12 logins (DEMO001-DEMO010 in ORG001 covering all 10 roles, U041 and U088 in ORG088), test documents DTEST001-DTEST014, test child rows (LTEST, GTEST, RTEST, WTEST, NTEST, ATEST). All test IDs have a TEST prefix so they can be deleted later
+- Supabase Auth only stores email and password; role and organization live in public.users and are linked through users.auth_user_id (matched by email)
+
+Tests (all passing):
+- tests/01_documents_rls_test.sql: read visibility per login; ORG001 and ORG088 never see each other's documents; Finance Manager and HR Manager are blocked from the Confidential License by Deny rules
+- tests/02_documents_write_test.sql: 10 insert/update/delete scenarios, all as expected (Auditor cannot upload, Accountant cannot delete, cross-organization writes blocked, anonymous blocked)
+- tests/03_dependent_tables_test.sql: visibility counts per login across all dependent tables match the expected values. HR Manager sees 1 license and 1 renewal because their parent document is hidden by a Deny rule (correct behavior)
+
+- tests/04_phase2_remaining_test.sql: all 12 checks passing (notification mark-as-read, blocked audit_logs writes, admin/reference RLS on users/organizations/access_policies/role_permissions, and auth.users signup trigger)
+
+Phase 2 completion:
+- policies/03_admin_and_reference_rls.sql: applied and verified
+- triggers/01_auth_user_signup.sql: applied and verified (`handle_new_auth_user()` links pre-provisioned profiles by email or creates a new `Auditor` profile)
+- seed/04_cleanup_test_data.sql: created for Phase 9 cutover (keep `TEST`/`DEMO` rows through Phase 3 to verify the 12 test logins in the UI)
+
+## Phase 3 - React app skeleton (implemented, ready for login verification)
+- Created Vite + React + TypeScript app in `frontend/` (`npm install` with cache on `D:\Downloads\npm-cache` and packages in `frontend/node_modules`)
+- `frontend/vite.config.ts`: sets `envDir: '..'` so Vite loads `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the root `.env` (anon key only; `SUPABASE_SERVICE_ROLE_KEY` is never exposed)
+- `frontend/src/contexts/AuthContext.tsx` & `frontend/src/components/ProtectedRoute.tsx`: Supabase Auth login/logout, session persistence, and loading `public.users`, `public.organizations`, and `public.role_permissions`
+- Pages implemented: `LoginPage`, `DashboardPage` (role-filtered counts + RBAC baseline permissions), `DocumentsPage`, `LicensesPage`, `GstRecordsPage`, `RenewalsPage`, `NotificationsPage` (with mark-as-read for own notifications)
+- Verified `npm run build` (`tsc && vite build`) passes cleanly
+- Next: run `npm run dev` in `frontend/` and verify each of the 12 test logins matches the SQL test visibility counts
+
+## Phase 4 - Document management (implemented, ready for SQL & UI verification)
+- `database/policies/04_storage_documents.sql`: creates private `compliance-documents` bucket (20 MB limit, `application/pdf` only), `app_can_download_document()` RPC, and `storage.objects` SELECT/INSERT/UPDATE/DELETE policies mirroring `app_is_allowed()` (`DOWNLOAD`, `UPLOAD`, `DELETE`)
+- `frontend/src/pages/UploadDocumentPage.tsx`: PDF upload page (`/upload`) that computes SHA-256 in the browser (`crypto.subtle.digest`), inserts metadata into `public.documents` (`storage_path`, `file_hash`, `file_size`, `mime_type`), and uploads the PDF to `compliance-documents`
+- `frontend/src/pages/DocumentsPage.tsx`: downloads via short-lived (60s) signed URLs after verifying `app_can_download_document()`
+- Verified `npm run build` (`tsc && vite build`) passes cleanly
+
+## Phase 5 - Processing engine and scheduling (implemented, ready for SQL verification)
+- **Single source of truth for `expiry_date`**: `licenses.expiry_date` is authoritative for licenses (`trg_sync_license_expiry` syncs changes to `documents.expiry_date` and open `renewals.expiry_date`), `documents.expiry_date` for non-license renewable documents, and `gst_compliance.due_date` for GST returns
+- `database/functions/01_compliance_status_and_engine.sql`: adds `app_compute_compliance_status()` (`valid`, `expiring soon`, `expired`, `overdue`), `app_compute_escalation_level()` (levels `0`–`3`), `v_compliance_status` (`security_invoker = true`), and `run_compliance_check()` (`service_role` only) to auto-create due `renewals`, update overdue escalations, and queue deduplicated `notifications` using each renewal's 60/30/7-day reminder settings
+- `database/cron/01_daily_compliance_check.sql`: schedules `daily-compliance-check` via `pg_cron` (`0 2 * * *` UTC)
+- `backend/functions/compliance-check/index.ts`: Edge Function invoking `run_compliance_check()` with service role authorization
+- `database/tests/05_phase5_compliance_engine_test.sql`: 11 rolled-back checks for status, escalation, view, and engine execution
