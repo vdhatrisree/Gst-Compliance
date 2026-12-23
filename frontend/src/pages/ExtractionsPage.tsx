@@ -1,12 +1,16 @@
-import { useEffect, useState } from 'react';
-import { CheckCircle2, XCircle } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { CheckCircle2, FileUp, XCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
-import type { ExtractionResultRow } from '../types/database';
+import type { DocumentRow, ExtractionResultRow } from '../types/database';
 
 export function ExtractionsPage() {
-  const { permissions } = useAuth();
+  const { permissions, profile, session } = useAuth();
   const [rows, setRows] = useState<ExtractionResultRow[]>([]);
+  const [gstDocs, setGstDocs] = useState<DocumentRow[]>([]);
+  const [selectedDocId, setSelectedDocId] = useState('');
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [extracting, setExtracting] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState<Record<string, ExtractionResultRow['extracted_json']>>({});
@@ -32,7 +36,61 @@ export function ExtractionsPage() {
 
   useEffect(() => {
     loadRows();
+    supabase
+      .from('documents')
+      .select('document_id, document_name, document_type')
+      .eq('document_type', 'GST Return')
+      .order('document_id')
+      .then(({ data }) => {
+        const list = (data as DocumentRow[]) ?? [];
+        setGstDocs(list);
+        if (list.length > 0) setSelectedDocId(list[0].document_id);
+      });
   }, []);
+
+  async function handleRunExtraction(e: FormEvent) {
+    e.preventDefault();
+    if (!profile || !selectedDocId || !pdfFile) return;
+    setError(null);
+    setExtracting(true);
+
+    try {
+      const form = new FormData();
+      form.append('file', pdfFile);
+      const res = await fetch('/ai-api/extract-gst', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${session?.access_token ?? ''}` },
+        body: form,
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.detail ?? `AI service HTTP ${res.status}`);
+      }
+      const ext = await res.json();
+      const extId = `EXT${Date.now().toString(36).slice(-7).toUpperCase()}`;
+      const { error: insErr } = await supabase.from('extraction_results').insert({
+        extraction_id: extId,
+        document_id: selectedDocId,
+        organization_id: profile.organization_id,
+        extracted_json: ext.extracted_json,
+        confidence: ext.confidence ?? 0.5,
+        validation_flags: ext.validation_flags ?? [],
+        status: 'pending_review',
+      });
+      if (insErr) throw new Error(insErr.message);
+
+      setPdfFile(null);
+      await loadRows();
+    } catch (err) {
+      setError(
+        `Extraction failed (ensure services/ai-service is running on :8001): ${
+          err instanceof Error ? err.message : String(err)
+        }`
+      );
+    } finally {
+      setExtracting(false);
+    }
+  }
 
   function updateField(
     id: string,
@@ -84,6 +142,38 @@ export function ExtractionsPage() {
       </div>
 
       {error && <div className="alert-error">{error}</div>}
+
+      {canUpload && (
+        <section className="card" style={{ marginBottom: 16 }}>
+          <h2 className="inline-status" style={{ marginBottom: 10 }}>
+            <FileUp size={17} /> Extract GST Fields from PDF
+          </h2>
+          <form onSubmit={handleRunExtraction} className="header-actions">
+            <select
+              value={selectedDocId}
+              onChange={(e) => setSelectedDocId(e.target.value)}
+              required
+              style={{ padding: '8px 10px', borderRadius: 8, border: '1px solid var(--border)' }}
+            >
+              {gstDocs.map((d) => (
+                <option key={d.document_id} value={d.document_id}>
+                  {d.document_id} · {d.document_name}
+                </option>
+              ))}
+            </select>
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              required
+              onChange={(e) => setPdfFile(e.target.files?.[0] ?? null)}
+            />
+            <button type="submit" className="btn-primary btn-inline" disabled={extracting || !pdfFile}>
+              <span>{extracting ? 'Extracting...' : 'Extract & Queue for Review'}</span>
+            </button>
+          </form>
+        </section>
+      )}
+
       {loading ? (
         <p className="muted">Loading extractions...</p>
       ) : rows.length === 0 ? (

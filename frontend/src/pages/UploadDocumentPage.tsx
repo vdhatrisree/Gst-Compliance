@@ -37,7 +37,7 @@ function makeDocumentId(): string {
 }
 
 export function UploadDocumentPage() {
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
   const navigate = useNavigate();
 
   const [file, setFile] = useState<File | null>(null);
@@ -203,6 +203,34 @@ export function UploadDocumentPage() {
       setSubmitting(false);
       setError(`Storage upload failed: ${uploadErr.message}`);
       return;
+    }
+
+    // 3. Best-effort GST field extraction into extraction_results (requires ai-service on :8001)
+    if (documentType === 'GST Return' && session?.access_token) {
+      try {
+        const form = new FormData();
+        form.append('file', file);
+        const extRes = await fetch('/ai-api/extract-gst', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${session.access_token}` },
+          body: form,
+        });
+        if (extRes.ok) {
+          const ext = await extRes.json();
+          const extId = `EXT${Date.now().toString(36).slice(-7).toUpperCase()}`;
+          await supabase.from('extraction_results').insert({
+            extraction_id: extId,
+            document_id: documentId,
+            organization_id: profile.organization_id,
+            extracted_json: ext.extracted_json,
+            confidence: ext.confidence ?? 0.5,
+            validation_flags: ext.validation_flags ?? [],
+            status: 'pending_review',
+          });
+        }
+      } catch {
+        // ai-service offline; user can run extraction manually on /extractions
+      }
     }
 
     setSubmitting(false);
