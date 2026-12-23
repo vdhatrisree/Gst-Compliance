@@ -148,3 +148,4 @@ Deno.serve(async (req: Request) => {
 
   return jsonResponse({ ok: true, user: userRow }, 201);
 });
+

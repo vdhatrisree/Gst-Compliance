@@ -40,3 +40,4 @@ alter table public.documents
     );
 
 commit;
+
