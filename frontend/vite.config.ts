@@ -7,6 +7,7 @@ export default defineConfig({
   // (Vite only exposes VITE_* vars; SUPABASE_SERVICE_ROLE_KEY is never bundled)
   envDir: '..',
   server: {
+    host: true,
     port: 5173,
     proxy: {
       '/abe-api': {

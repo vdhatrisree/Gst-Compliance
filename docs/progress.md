@@ -103,6 +103,7 @@ Phase 2 completion:
 - `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
 - `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
 - Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
+- Merged into `main` and added Admin User & Access Management (`backend/functions/admin-users/index.ts` + `frontend/src/pages/AdminUsersPage.tsx`) so organization Admins can create logins and update roles/authority/status from `/admin/users`
 
 ## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
@@ -129,6 +130,7 @@ Phase 2 completion:
 - `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
 - `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
 - Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
+- Merged into `main` and added Admin User & Access Management (`backend/functions/admin-users/index.ts` + `frontend/src/pages/AdminUsersPage.tsx`) so organization Admins can create logins and update roles/authority/status from `/admin/users`
 - Next: run `npm run dev` in `frontend/` and verify each of the 12 test logins matches the SQL test visibility counts
 
 ## Phase 4 - Document management (implemented, ready for SQL & UI verification)
@@ -150,6 +152,7 @@ Phase 2 completion:
 - `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
 - `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
 - Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
+- Merged into `main` and added Admin User & Access Management (`backend/functions/admin-users/index.ts` + `frontend/src/pages/AdminUsersPage.tsx`) so organization Admins can create logins and update roles/authority/status from `/admin/users`
 
 ## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
@@ -176,6 +179,7 @@ Phase 2 completion:
 - `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
 - `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
 - Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
+- Merged into `main` and added Admin User & Access Management (`backend/functions/admin-users/index.ts` + `frontend/src/pages/AdminUsersPage.tsx`) so organization Admins can create logins and update roles/authority/status from `/admin/users`
 
 ## Phase 5 - Processing engine and scheduling (done)
 - **Single source of truth for `expiry_date`**: `licenses.expiry_date` is authoritative for licenses (`trg_sync_license_expiry` syncs changes to `documents.expiry_date` and open `renewals.expiry_date`), `documents.expiry_date` for non-license renewable documents, and `gst_compliance.due_date` for GST returns
@@ -252,6 +256,7 @@ Phase 2 completion:
 - `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
 - `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
 - Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
+- Merged into `main` and added Admin User & Access Management (`backend/functions/admin-users/index.ts` + `frontend/src/pages/AdminUsersPage.tsx`) so organization Admins can create logins and update roles/authority/status from `/admin/users`
 
 ## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
@@ -278,6 +283,7 @@ Phase 2 completion:
 - `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
 - `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
 - Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
+- Merged into `main` and added Admin User & Access Management (`backend/functions/admin-users/index.ts` + `frontend/src/pages/AdminUsersPage.tsx`) so organization Admins can create logins and update roles/authority/status from `/admin/users`
 
 ## Phase 14 - Scale and attack evaluation (done)
 - `research/phase14/generate_synthetic_dataset.py`: generates 100k–1M synthetic documents on `D:\Downloads\gst_synthetic_100k.csv`
@@ -355,6 +361,7 @@ Phase 2 completion:
 - `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
 - `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
 - Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
+- Merged into `main` and added Admin User & Access Management (`backend/functions/admin-users/index.ts` + `frontend/src/pages/AdminUsersPage.tsx`) so organization Admins can create logins and update roles/authority/status from `/admin/users`
 
 ## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
@@ -381,6 +388,7 @@ Phase 2 completion:
 - `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
 - `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
 - Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
+- Merged into `main` and added Admin User & Access Management (`backend/functions/admin-users/index.ts` + `frontend/src/pages/AdminUsersPage.tsx`) so organization Admins can create logins and update roles/authority/status from `/admin/users`
 - Verified `npm run build` (`tsc && vite build`) passes cleanly
 
 ## Phase 25 - GSP sandbox integration (done)
@@ -396,6 +404,7 @@ Phase 2 completion:
 - `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
 - `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
 - Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
+- Merged into `main` and added Admin User & Access Management (`backend/functions/admin-users/index.ts` + `frontend/src/pages/AdminUsersPage.tsx`) so organization Admins can create logins and update roles/authority/status from `/admin/users`
 
 ## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
@@ -422,6 +431,7 @@ Phase 2 completion:
 - `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
 - `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
 - Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
+- Merged into `main` and added Admin User & Access Management (`backend/functions/admin-users/index.ts` + `frontend/src/pages/AdminUsersPage.tsx`) so organization Admins can create logins and update roles/authority/status from `/admin/users`
 - `scripts/backup_to_d.ps1`: PowerShell backup script archiving `database/` and `docs/` (plus `pg_dump` when configured) to `D:\Backups\gst-compliance` with 30-day retention
 - `.github/workflows/ci.yml`: GitHub Actions CI running `frontend-build`, `research-checks`, and `sql-tests` (when `SUPABASE_DB_URL` secret is set)
 - `docs/deployment_and_dpdp.md`: documents `dev`/`staging`/`production` separation, DPDP retention/erasure, key rotation, and production test-data cleanup checklist
@@ -440,6 +450,7 @@ Phase 2 completion:
 - `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
 - `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
 - Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
+- Merged into `main` and added Admin User & Access Management (`backend/functions/admin-users/index.ts` + `frontend/src/pages/AdminUsersPage.tsx`) so organization Admins can create logins and update roles/authority/status from `/admin/users`
 
 ## Phase 23 - GSTR-2B and GSTR-3B reconciliation (done)
 - `database/migrations/12_phase23_reconciliation.sql`: creates `purchase_invoices`, `gstr2b_entries` (with `ims_action` & `ims_changed_after_draft`), `gstr3b_itc_summary`, `reconciliation_runs`, `reconciliation_results` (all with RLS), `ITC_TIME_LIMIT` rule in `gst_rules`, and `app_log_reconciliation_run()` audit RPC
@@ -466,3 +477,4 @@ Phase 2 completion:
 - `frontend/src/pages/DashboardPage.tsx`: upgraded with Overdue GST Exposure (Estimate), ITC at Risk (2B vs 3B), Pending/Upcoming Returns, and Expiring E-Way Bills (24h)
 - `docs/gst_rules_register.md` & `docs/research_evaluation.md`: full rules register, refreshed Mermaid architecture diagram, Phase 21–26 evaluation numbers, and limitations
 - Full local test suite verified (`ai-service` 8/8, `reconciliation` 3/3, `verify_policies.py --strict` 4/4 PROVED, `eval_ai_suite.py` 0/4 leaks, `npm run build` passed) and release tagged `v2.0.0-rc1` on `feat/phases-10-15`
+- Merged into `main` and added Admin User & Access Management (`backend/functions/admin-users/index.ts` + `frontend/src/pages/AdminUsersPage.tsx`) so organization Admins can create logins and update roles/authority/status from `/admin/users`

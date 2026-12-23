@@ -85,3 +85,4 @@ grant execute on function public.app_tool_itc_at_risk() to authenticated;
 grant execute on function public.app_tool_expiring_eway_bills(integer) to authenticated;
 
 commit;
+

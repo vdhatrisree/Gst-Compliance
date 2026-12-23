@@ -10,6 +10,7 @@ import { LicensesPage } from './pages/LicensesPage';
 import { GstRecordsPage } from './pages/GstRecordsPage';
 import { ReconciliationPage } from './pages/ReconciliationPage';
 import { EwayBillsPage } from './pages/EwayBillsPage';
+import { AdminUsersPage } from './pages/AdminUsersPage';
 import { ExtractionsPage } from './pages/ExtractionsPage';
 import { AiAssistantPage } from './pages/AiAssistantPage';
 import { RenewalsPage } from './pages/RenewalsPage';
@@ -31,6 +32,7 @@ export default function App() {
               <Route path="/gst-records" element={<GstRecordsPage />} />
               <Route path="/reconciliation" element={<ReconciliationPage />} />
               <Route path="/eway-bills" element={<EwayBillsPage />} />
+              <Route path="/admin/users" element={<AdminUsersPage />} />
               <Route path="/extractions" element={<ExtractionsPage />} />
               <Route path="/assistant" element={<AiAssistantPage />} />
               <Route path="/renewals" element={<RenewalsPage />} />

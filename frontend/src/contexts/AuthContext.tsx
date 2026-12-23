@@ -74,9 +74,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     setProfile(userRow);
-    await refreshAal();
 
-    const [orgRes, permRes] = await Promise.all([
+    const [, orgRes, permRes] = await Promise.all([
+      refreshAal(),
       supabase
         .from('organizations')
         .select('*')
@@ -95,20 +95,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let mounted = true;
+    let initialDone = false;
 
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (!mounted) return;
-      setSession(data.session);
-      await loadUserContext(data.session?.user ?? null);
-      if (mounted) setLoading(false);
-    });
+    supabase.auth
+      .getSession()
+      .then(async ({ data }) => {
+        if (!mounted) return;
+        setSession(data.session);
+        try {
+          await loadUserContext(data.session?.user ?? null);
+        } finally {
+          initialDone = true;
+          if (mounted) setLoading(false);
+        }
+      })
+      .catch(() => {
+        initialDone = true;
+        if (mounted) setLoading(false);
+      });
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, nextSession) => {
+    } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
+      if (event === 'INITIAL_SESSION' && !initialDone) return;
       setSession(nextSession);
-      await loadUserContext(nextSession?.user ?? null);
-      setLoading(false);
+      try {
+        await loadUserContext(nextSession?.user ?? null);
+      } finally {
+        if (mounted) setLoading(false);
+      }
     });
 
     return () => {

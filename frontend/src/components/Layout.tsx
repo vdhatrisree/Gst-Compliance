@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Truck,
   Upload,
+  Users,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../lib/supabase';
@@ -123,6 +124,12 @@ export function Layout() {
             <span>MFA Security</span>
             <span className="nav-badge">{aal}</span>
           </NavLink>
+          {profile?.role === 'Admin' && (
+            <NavLink to="/admin/users" className="nav-link">
+              <Users size={18} />
+              <span>Admin Users</span>
+            </NavLink>
+          )}
         </nav>
 
         <div className="sidebar-footer">

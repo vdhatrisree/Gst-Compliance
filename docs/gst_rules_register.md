@@ -19,3 +19,4 @@ Every rule in `public.gst_rules` is versioned by `effective_from` / `effective_t
 1. **Estimates Only**: Late-fee and Rule 88B interest figures shown on the dashboard and in notifications are automated estimates, not statutory tax assessments.
 2. **Professional Review Required**: Rule values (including turnover-slab caps, state-specific E-Way Bill thresholds, and the configurable 24% excess ITC rate) must be reviewed by a qualified Chartered Accountant / GST practitioner before filing.
 3. **Sandbox & Mock Data**: GSP integration uses Quicko Sandbox and offline `MockGspAdapter` fixtures — sandbox data is not live GSTN taxpayer data.
+
